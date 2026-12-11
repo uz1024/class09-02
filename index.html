@@ -1,0 +1,2981 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Интерактивный урок — Модульный фреймворк (10 класс)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-main: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --text-main: #0F172A;
+      --text-muted: #475569;
+      --border-color: #E2E8F0;
+      --primary: #2563EB;
+      --primary-hover: #1D4ED8;
+      --success-bg: #DCFCE7;
+      --success-border: #16A34A;
+      --success-text: #15803D;
+      --danger-bg: #FFE4E6;
+      --danger-border: #E11D48;
+      --danger-text: #BE123C;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .option-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      width: 100%;
+      text-align: left;
+      background: #FFFFFF;
+      border: 2px solid #E2E8F0;
+      border-radius: 14px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      color: #0F172A;
+      font-size: 15px;
+      line-height: 1.45;
+    }
+
+    .option-card:hover {
+      border-color: #93C5FD;
+      background: #F8FAFC;
+    }
+
+    .option-card.selected {
+      border-color: #2563EB;
+      background: #EFF6FF;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .option-indicator {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      border: 2px solid #94A3B8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 13px;
+      flex-shrink: 0;
+      margin-top: 1px;
+      background: #FFFFFF;
+      color: transparent;
+    }
+
+    .option-card.selected .option-indicator {
+      background: #2563EB;
+      border-color: #2563EB;
+      color: #FFFFFF;
+    }
+
+    .timer-warn {
+      background-color: #FEF3C7 !important;
+      border-color: #F59E0B !important;
+      color: #B45309 !important;
+    }
+
+    .timer-danger {
+      background-color: #FFE4E6 !important;
+      border-color: #E11D48 !important;
+      color: #BE123C !important;
+      animation: pulse-danger 1s infinite;
+    }
+
+    @keyframes pulse-danger {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+
+    .giant-score {
+      font-size: clamp(4.5rem, 16vw, 13rem);
+      line-height: 0.95;
+      letter-spacing: -0.04em;
+    }
+
+    select.pair-select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 2px solid #CBD5E1;
+      background-color: #FFFFFF;
+      color: #0F172A;
+      font-size: 14px;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    select.pair-select:focus {
+      border-color: #2563EB;
+    }
+
+    input.code-input {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 2px solid #CBD5E1;
+      background-color: #FFFFFF;
+      color: #0F172A;
+      font-size: 18px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    input.code-input:focus {
+      border-color: #2563EB;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- СКРЫТАЯ ПАНЕЛЬ УЧИТЕЛЯ (Alt+S или 5 кликов по верхнему бейджу) -->
+  <div id="teacherPanel" class="hidden fixed bottom-4 right-4 z-50 bg-slate-900 text-white p-5 rounded-2xl shadow-2xl border border-slate-700 max-w-md w-full">
+    <div class="flex items-center justify-between border-b border-slate-700 pb-2.5 mb-3">
+      <div class="flex items-center gap-2">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+        <span class="font-bold text-xs tracking-wider uppercase text-slate-200">Панель учителя (Тест / Демо)</span>
+      </div>
+      <button id="closeTeacherPanelBtn" type="button" class="text-slate-300 hover:text-white text-xs px-2.5 py-1 rounded bg-slate-800 cursor-pointer">
+        Закрыть (Alt+S)
+      </button>
+    </div>
+    <p class="text-xs text-slate-300 mb-3 leading-relaxed">
+      Расписание автостарта: <b>10:40</b> (60 мин, зачёт за 3 ур.), <b>11:30</b> (35 мин, зачёт за 2 ур.), <b>11:55</b> (60 мин), <b>12:20</b> (35 мин).
+    </p>
+    <div class="grid grid-cols-2 gap-2 mb-3">
+      <button id="btnForceStart60" type="button" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-2.5 px-3 rounded-xl transition cursor-pointer">
+        ▶ Старт 60 мин (3 ур.)
+      </button>
+      <button id="btnForceStart35" type="button" class="bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs py-2.5 px-3 rounded-xl transition cursor-pointer">
+        ▶ Старт 35 мин (2 ур.)
+      </button>
+      <button id="btnForceWaiting" type="button" class="bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs py-2 px-3 rounded-xl transition cursor-pointer">
+        ⏳ Экран ожидания
+      </button>
+      <button id="btnForceEndScreen" type="button" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2 px-3 rounded-xl transition cursor-pointer">
+        🏁 Финальный экран
+      </button>
+      <button id="btnResetProgress" type="button" class="col-span-2 bg-rose-700 hover:bg-rose-600 text-white font-bold text-xs py-2 px-3 rounded-xl transition cursor-pointer">
+        ↺ Сбросить баллы, паузу и сгенерировать новый вариант
+      </button>
+    </div>
+    <div>
+      <div class="text-[11px] text-slate-400 mb-1.5 uppercase font-bold">Быстрый переход к этапу:</div>
+      <div class="grid grid-cols-5 gap-1.5" id="teacherStageJump"></div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО ОДНОКРАТНОЙ ПАУЗЫ УЧЕНИКА (ДО 5 МИНУТ) -->
+  <div id="pauseOverlay" class="hidden fixed inset-0 z-40 bg-slate-900/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-2 border-amber-400 shadow-2xl max-w-lg w-full p-8 text-center">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold uppercase tracking-wider mb-4">
+        ⏸ Урок поставлен на паузу
+      </div>
+      <h3 class="text-2xl font-black text-slate-900 mb-2">Личный перерыв (до 5 минут)</h3>
+      <p class="text-sm text-slate-600 mb-6 leading-relaxed">
+        Таймер текущего этапа остановлен. Когда будете готовы продолжить или когда истекут 5 минут, урок автоматически возобновится с той же секунды.
+      </p>
+      <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl py-5 px-6 mb-6">
+        <div class="text-xs font-extrabold uppercase tracking-widest text-amber-800 mb-1">Осталось времени паузы:</div>
+        <div id="pauseCountdownDisplay" class="font-mono-code text-5xl font-black text-amber-600">05:00</div>
+      </div>
+      <button id="btnResumeFromPause" type="button" class="w-full py-3.5 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm shadow-md transition cursor-pointer">
+        ▶ Вернуться к уроку досрочно
+      </button>
+    </div>
+  </div>
+
+  <!-- 1. ЭКРАН ОЖИДАНИЯ ДО НАЧАЛА УРОКА -->
+  <div id="waitingScreen" class="flex-1 flex flex-col items-center justify-center p-4 md:p-8">
+    <div class="max-w-4xl w-full bg-white rounded-3xl border border-slate-200 shadow-sm p-6 md:p-12 text-center relative overflow-hidden">
+      <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500"></div>
+
+      <!-- Бейдж для вызова панели учителя (5 кликов) -->
+      <div id="secretTeacherBadge" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-extrabold tracking-wider uppercase mb-6 cursor-pointer" title="Нажмите 5 раз или Alt+S для панели учителя">
+        <span id="courseMetaBadge">10 КЛАСС • ИНФОРМАТИКА И ИТ</span>
+        <span>•</span>
+        <span id="waitingBadgeModeText">ПОВТОРЕНИЕ И ЗАКРЕПЛЕНИЕ</span>
+      </div>
+
+      <h1 id="waitingChapterTitle" class="text-3xl md:text-5xl font-black text-slate-900 tracking-tight leading-tight mb-4">
+        Название главы учебника
+      </h1>
+      <p id="waitingChapterSubtitle" class="text-base md:text-lg text-slate-600 max-w-2xl mx-auto mb-8">
+        Автоматический интерактивный урок из <b>10 этапов</b>. Приготовьте учебник и тетрадь с конспектом.
+      </p>
+
+      <!-- Таймер до ТОЛЬКО БЛИЖАЙШЕГО времени старта -->
+      <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-6 md:p-8 max-w-2xl mx-auto mb-8">
+        <div id="waitingTargetSlotLabel" class="text-xs font-extrabold uppercase tracking-widest text-slate-500 mb-2">
+          ДО БЛИЖАЙШЕГО АВТОМАТИЧЕСКОГО СТАРТА ОСТАЛОСЬ:
+        </div>
+        <div id="waitingCountdown" class="font-mono-code text-5xl md:text-7xl font-black text-blue-600 tracking-tight my-3">
+          00:00:00
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-4 text-sm text-slate-600 mt-4 pt-3 border-t border-slate-200">
+          <div>Текущее время: <span id="systemClockDisplay" class="font-mono-code font-bold text-slate-900">--:--:--</span></div>
+          <span class="text-slate-300">|</span>
+          <div>Ближайший старт: <span id="waitingNearestStartInfo" class="font-extrabold text-blue-700">--:--</span></div>
+        </div>
+      </div>
+
+      <!-- Памятка для ученика -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-left max-w-3xl mx-auto">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+          <div class="text-blue-700 font-extrabold text-sm mb-1">📖 1. Учебник и перерыв</div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Держите открытыми конспект и учебник. Один раз за урок доступна кнопка <b>Паузы (до 5 минут)</b>, если нужно отлучиться.
+          </p>
+        </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+          <div class="text-emerald-700 font-extrabold text-sm mb-1">🎯 2. Условие зачёта этапа</div>
+          <p id="waitingPassRuleDesc" class="text-xs text-slate-600 leading-relaxed">
+            Пройдите требуемые уровни этапа, чтобы флаг усвоения наверху переключился на <b class="text-emerald-700">ДОСТАТОЧНО (+1 балл)</b>.
+          </p>
+        </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+          <div class="text-amber-700 font-extrabold text-sm mb-1">🛡️ 3. Защита от прокликивания</div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            На чтение каждого вопроса выделяется время перед активацией кнопки ответа. При ошибках растёт штрафная пауза и меняется вариант.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. ЭКРАН АКТИВНОГО УРОКА -->
+  <div id="lessonScreen" class="hidden flex-1 flex flex-col">
+    <!-- ВЕРХНЯЯ ЗАКРЕПЛЕННАЯ ПАНЕЛЬ -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+      <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col gap-2.5">
+        <!-- Верхний ряд шапки -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span id="headerStageBadge" class="px-3 py-1 rounded-lg bg-blue-600 text-white font-extrabold text-xs uppercase tracking-wider cursor-pointer" title="5 кликов или Alt+S — панель учителя">
+              Этап 1 из 10
+            </span>
+            <div>
+              <h2 id="headerStageTitle" class="text-base md:text-lg font-extrabold text-slate-900 leading-snug">
+                Название этапа
+              </h2>
+              <div class="flex items-center gap-2 text-xs text-slate-500">
+                <span id="headerStageRef">§ 1.01</span>
+                <span>•</span>
+                <span id="headerStageSubtitle" class="font-medium text-slate-600">Продвижение: Знание → Понимание → Применение</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Индикатор 10 этапов (точки) и счётчик баллов -->
+          <div class="flex items-center gap-4">
+            <div id="stageDotsContainer" class="hidden lg:flex items-center gap-1.5"></div>
+            <div class="flex items-center gap-2 bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-xl">
+              <div class="text-xs font-bold text-slate-600">Баллы:</div>
+              <div id="headerTotalScore" class="font-mono-code text-sm font-black text-slate-900">0 / 10</div>
+              <div id="headerBonusScore" class="font-mono-code text-xs font-extrabold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700" title="Бонусные баллы за дополнительные задания">+0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Нижний ряд шапки: Флаг усвоения этапа, Кнопка паузы и Таймер этапа -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+          <!-- Флаг усвоения -->
+          <div id="headerMasteryFlag" class="px-3.5 py-2 rounded-xl border text-xs font-extrabold tracking-wide uppercase flex items-center gap-2 bg-rose-50 border-rose-300 text-rose-800">
+            <span id="headerMasteryIcon" class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+            <span id="headerMasteryText">УСВОЕНИЕ: НЕДОСТАТОЧНО (0 БАЛЛОВ)</span>
+          </div>
+
+          <!-- Блок паузы и таймера текущего этапа -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button id="btnStudentPause" type="button" class="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-extrabold transition cursor-pointer flex items-center gap-1.5">
+              <span>⏸ Пауза (1 раз • до 5 мин)</span>
+            </button>
+
+            <div id="headerTimerBox" class="flex items-center gap-2.5 px-4 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Осталось на этап:</span>
+              <span id="headerStageTimer" class="font-mono-code text-xl md:text-2xl font-black tracking-tight">05:00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ОСНОВНАЯ РАБОЧАЯ ОБЛАСТЬ ЭТАПА -->
+    <main class="max-w-5xl w-full mx-auto px-4 py-6 flex-1 flex flex-col gap-5">
+      <!-- Степпер уровней внутри текущего этапа -->
+      <div id="levelStepper" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5"></div>
+
+      <!-- Карточка активного задания -->
+      <div id="taskWorkspace" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 md:p-8 flex-1 flex flex-col justify-between"></div>
+    </main>
+  </div>
+
+  <!-- 3. ФИНАЛЬНЫЙ ЭКРАН (ДЛЯ УЧИТЕЛЯ ЧЕРЕЗ ВЕСЬ КЛАСС) -->
+  <div id="finalScreen" class="hidden flex-1 flex flex-col items-center justify-center p-6 min-h-screen bg-emerald-100">
+    <div id="finalCard" class="max-w-5xl w-full rounded-3xl border-4 border-emerald-500 p-8 md:p-12 text-center shadow-xl bg-white">
+      <div id="finalStatusBadge" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-widest mb-2 bg-emerald-100 text-emerald-800 border border-emerald-300">
+        УРОК ЗАВЕРШЁН • ИТОГОВЫЙ РЕЗУЛЬТАТ
+      </div>
+
+      <h1 id="finalChapterTitle" class="text-xl md:text-2xl font-extrabold text-slate-700 mt-1">
+        Название главы учебника
+      </h1>
+
+      <!-- Сверхкрупный балл для обзора учителем через весь класс -->
+      <div id="finalGiantScore" class="giant-score font-mono-code font-black my-4 text-emerald-600">
+        0 / 10
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-4 mb-8">
+        <div class="px-5 py-2.5 rounded-2xl bg-slate-100 border border-slate-200 text-sm font-bold text-slate-700">
+          Выполнено уровней: <span id="finalLevelsCount" class="font-mono-code font-black text-slate-900">0 / 30</span>
+        </div>
+        <div class="px-5 py-2.5 rounded-2xl bg-indigo-50 border border-indigo-200 text-sm font-bold text-indigo-900">
+          Бонус-заданий сверх нормы: <span id="finalBonusCount" class="font-mono-code font-black text-indigo-700">+0</span>
+        </div>
+      </div>
+
+      <!-- Сводка по каждому из 10 этапов -->
+      <div id="finalStageBreakdown" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-left"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /***********************************************************************
+       * 0. УТИЛИТЫ РАНДОМИЗАЦИИ (ДОСТУПНЫ ВО ВСЕХ МОДУЛЯХ ЭТАПОВ)
+       ***********************************************************************/
+      function shuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const temp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = temp;
+        }
+        return copy;
+      }
+
+      function pickOne(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function pickMany(arr, count) {
+        return shuffle(arr).slice(0, count);
+      }
+
+      /***********************************************************************
+       * 1. МЕТАДАННЫЕ ГЛАВЫ И ИЗОЛИРОВАННЫЕ МОДУЛИ ЭТАПОВ (1..10 + БОНУСЫ)
+       * ---------------------------------------------------------------------
+       * КАК СОБИРАТЬ УРОК ВРУЧНУЮ ИЗ ОТДЕЛЬНЫХ ПРОМПТОВ:
+       * Каждый объект STAGE_01 ... STAGE_10 полностью автономен и не влияет
+       * на соседние разделы.
+       *
+       * Контракт модуля этапа:
+       * {
+       *   id: 1..10,
+       *   title: "Полное название этапа",
+       *   shortName: "Краткое имя для итоговой сводки",
+       *   ref: "§ X.XX, стр. Y–Z",
+       *   duration60Sec: 360, // длительность в 60-минутной версии (сек)
+       *   duration35Sec: 180, // длительность в 35-минутной версии (сек)
+       *   levels: [
+       *     function generateLevel1() { return TaskObject; }, // Уровень 1: Знание
+       *     function generateLevel2() { return TaskObject; }, // Уровень 2: Понимание
+       *     function generateLevel3() { return TaskObject; }  // Уровень 3: Применение
+       *   ]
+       * }
+       *
+       * Поддерживаемые форматы TaskObject:
+       * 1) type: "single"   -> options: [{ label, correct: true/false }, ...]
+       * 2) type: "multi"    -> options: [{ label, correct: true/false }, ...]
+       * 3) type: "matching" -> pairs: [{ left, right }], choices: ["...", "..."]
+       * 4) type: "input"    -> expectedAnswer: "...", placeholder: "...", helperAlphabet: "..."
+       ***********************************************************************/
+	const LESSON_META = {
+        StorageKey: "it_9kl_ch2_io_devices_v1",
+        courseBadge: "9 КЛАСС • ИНФОРМАТИКА И ИТ • СТР. 16–32",
+        chapterTitle: "Глава 2. Устройства ввода и вывода",
+        chapterSubtitle: "Автоматический интерактивный урок из <b>10 этапов</b> по §§ 2.01–2.03 (стр. 16–32). Приготовьте учебник и тетрадь с конспектом."
+      };
+
+      // === НАЧАЛО НЕЗАВИСИМЫХ МОДУЛЕЙ ЭТАПОВ (ЗАМЕНЯЙТЕ ПО ОДНОМУ) ===
+// === ЭТАП 1: Архитектура ввода-вывода и клавиатуры ===
+      const STAGE_01 = {
+        id: 1,
+        title: "Архитектура ввода-вывода и клавиатуры",
+        shortName: "1. Клавиатуры",
+        ref: "Обзор, § 2.01, стр. 17–18",
+        duration60Sec: 360,
+        duration35Sec: 180,
+        levels: [
+          // Уровень 1 • Знание (знакомство со схемой ПК и видами ввода)
+          function () {
+            const variants = [
+              {
+                q: "Посмотрите на схему компьютерной системы (рис. 2.01). Какую роль выполняют устройства ввода?",
+                ok: "Передают данные в компьютер для обработки процессором",
+                w1: "Хранят все программы и файлы при выключенном питании",
+                w2: "Показывают пользователю уже готовые результаты работы",
+                w3: "Выполняют вычисления вместо центрального процессора",
+                hint: "Стр. 17, Обзор главы и ключевое слово: посмотрите на стрелки на рис. 2.01."
+              },
+              {
+                q: "Откуда самая популярная клавиатура QWERTY получила своё необычное название?",
+                ok: "По первым шести буквам в верхнем ряду клавиш (рис. 2.02)",
+                w1: "По фамилии инженера, придумавшего печатную машинку",
+                w2: "По сокращению английских слов «быстрый ввод текста»",
+                w3: "По названию первой модели настольного компьютера",
+                hint: "Стр. 17, раздел «Работа на клавиатуре» и рис. 2.02."
+              },
+              {
+                q: "Чем устройства прямого ввода отличаются от устройств ручного ввода?",
+                ok: "Они передают данные сразу в компьютер, без ручного набора человеком",
+                w1: "Они подключаются к компьютеру только напрямую по кабелю",
+                w2: "Они умеют одновременно и вводить, и распечатывать текст",
+                w3: "Они работают исключительно с цифрами от 0 до 9",
+                hint: "Стр. 17, начало § 2.01: сравните определения ручного и прямого ввода."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "single",
+              badge: "Уровень 1 • Знание (стр. 17–18)",
+              prompt: v.q,
+              hintRef: v.hint,
+              options: shuffle([
+                { label: v.ok, correct: true },
+                { label: v.w1, correct: false },
+                { label: v.w2, correct: false },
+                { label: v.w3, correct: false }
+              ])
+            };
+          },
+
+          // Уровень 2 • Понимание (сравнение клавиатур и компонентов системы)
+          function () {
+            const pool = [
+              {
+                left: "Клавиатура QWERTY",
+                right: "Универсальный ввод букв, цифр и знаков — от письма до книги"
+              },
+              {
+                left: "Концептуальная клавиатура",
+                right: "Плоский лист панелей, функции кнопок настраивает программа"
+              },
+              {
+                left: "Цифровая клавиатура",
+                right: "Блок клавиш 0–9: компактна, проста и не зависит от языка"
+              },
+              {
+                left: "Устройство прямого ввода",
+                right: "Например, считыватель штрих-кода без ручного набора"
+              },
+              {
+                left: "Запоминающее устройство",
+                right: "Хранит данные и приложения компьютерной системы"
+              }
+            ];
+            const chosen = pickMany(pool, 3);
+            return {
+              type: "matching",
+              badge: "Уровень 2 • Понимание (стр. 17–18)",
+              prompt: "Разберёмся, для чего служит каждый элемент. Подберите точное описание из учебника:",
+              hintRef: "Стр. 17–18 (§ 2.01): сверьтесь со схемой 2.01 и описаниями трёх видов клавиатур.",
+              pairs: chosen,
+              choices: shuffle(chosen.map(function (p) { return p.right; }))
+            };
+          },
+
+          // Уровень 3 • Применение (подбор решения по мини-карточке заказчика)
+          function () {
+            const variants = [
+              {
+                cardTitle: "ЗАКАЗ №101 • Касса ресторана быстрого питания",
+                cardBody: "Кассиру некогда печатать названия блюд и цены вручную. Нужна плоская панель, где каждая ячейка запрограммирована на бургер или напиток.",
+                answer: "РУЧНОЙ-ПАНЕЛИ-КАФЕ",
+                hint: "Стр. 18, «Концептуальные клавиатуры»: это ручной ввод на плоском листе панелей, который часто ставят в фаст-фуде (кафе)."
+              },
+              {
+                cardTitle: "ЗАКАЗ №102 • Терминал оплаты банковской картой",
+                cardBody: "Покупатель должен быстро ввести секретный PIN-код. Устройство должно быть маленьким и понятным туристам из любой страны без привязки к алфавиту.",
+                answer: "РУЧНОЙ-ЦИФРЫ-ПИН",
+                hint: "Стр. 18, «Цифровая клавиатура»: блок клавиш от 0 до 9 используется для ввода PIN-кода и не зависит от языка."
+              },
+              {
+                cardTitle: "ЗАКАЗ №103 • Поток товаров на кассе супермаркета",
+                cardBody: "Нужно мгновенно заносить коды сотен товаров в компьютер вообще без ручного набора на клавиатуре, чтобы не собиралась очередь.",
+                answer: "ПРЯМОЙ-СКАНЕР-АВТО",
+                hint: "Стр. 17, начало § 2.01: считыватель штрих-кода — это устройство прямого ввода (автоматическая передача без ручного набора)."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "input",
+              badge: "Уровень 3 • Применение (стр. 17–18)",
+              prompt:
+                'Вы — консультант по технике. Прочитайте заявку и соберите 3-словный код рекомендации по шаблону ниже:' +
+                '<div class="mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 border border-slate-700 text-left font-normal">' +
+                  '<div class="text-xs font-extrabold uppercase tracking-wider text-blue-400 mb-1">' + v.cardTitle + '</div>' +
+                  '<div class="text-sm leading-relaxed text-slate-200">' + v.cardBody + '</div>' +
+                '</div>',
+              helperAlphabet: "Формат: КАТЕГОРИЯ-ОСНОВА-ЗАДАЧА (только русские буквы через дефис) | Слот 1: РУЧНОЙ / ПРЯМОЙ | Слот 2: ПАНЕЛИ / ЦИФРЫ / СКАНЕР | Слот 3: КАФЕ / ПИН / АВТО",
+              placeholder: "СЛОВО-СЛОВО-СЛОВО",
+              expectedAnswer: v.answer,
+              hintRef: v.hint
+            };
+          }
+        ]
+      };
+
+      // === ЭТАП 2: Манипуляторы: мышь, трекпад, трекбол и джойстик ===
+      const STAGE_02 = {
+        id: 2,
+        title: "Манипуляторы: мышь, трекпад, трекбол и джойстик",
+        shortName: "2. Манипуляторы",
+        ref: "§ 2.01, стр. 18–19",
+        duration60Sec: 360,
+        duration35Sec: 180,
+        levels: [
+          // Уровень 1 • Знание (узнавание устройств по их конструкции)
+          function () {
+            const variants = [
+              {
+                q: "Какое устройство в учебнике сравнивают с «перевёрнутой механической мышью»?",
+                ok: "Трекбол — его корпус неподвижен, а шарик вращает сам пользователь",
+                w1: "Трекпад — плоская сенсорная область под клавиатурой ноутбука",
+                w2: "Джойстик — рычаг с кнопками для видеоигр и тренажёров",
+                w3: "Цифровая клавиатура — блок клавиш с правой стороны",
+                hint: "Стр. 19, раздел «Трекбол»: прочитайте первые три предложения."
+              },
+              {
+                q: "Как устроена классическая механическая мышь, описанная в параграфе?",
+                ok: "На её дне есть небольшой шарик, чьё движение по столу передаётся компьютеру",
+                w1: "Она встроена прямо под клавиатурой и срабатывает от прикосновения пальца",
+                w2: "Она не нуждается в плоской поверхности и управляется наклоном рычага",
+                w3: "Она передаёт команды с помощью инфракрасного луча издалека",
+                hint: "Стр. 18, раздел «Мышь»: обратите внимание на принцип работы механической мыши."
+              },
+              {
+                q: "Где в ноутбуке расположен трекпад (рис. 2.03) и что обычно находится в двух его углах?",
+                ok: "Плоская область под клавиатурой; в углах — функции левой и правой кнопок мыши",
+                w1: "Над экраном рядом с камерой; в углах — регуляторы громкости",
+                w2: "На отдельной подставке на кабеле; в углах — цифровые клавиши",
+                w3: "На боковой панели корпуса; в углах — индикаторы заряда батареи",
+                hint: "Стр. 18–19, «Сенсорные панели» и рис. 2.03."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "single",
+              badge: "Уровень 1 • Знание (стр. 18–19)",
+              prompt: v.q,
+              hintRef: v.hint,
+              options: shuffle([
+                { label: v.ok, correct: true },
+                { label: v.w1, correct: false },
+                { label: v.w2, correct: false },
+                { label: v.w3, correct: false }
+              ])
+            };
+          },
+
+          // Уровень 2 • Понимание (плюсы, минусы и особенности манипуляторов)
+          function () {
+            const variants = [
+              {
+                q: "Отметьте ВСЕ преимущества трекбола перед обычной мышью, названные в учебнике:",
+                opts: [
+                  { label: "Он неподвижен и не требует ровной поверхности для перемещения", correct: true },
+                  { label: "Им удобно пользоваться людям с ограниченной подвижностью", correct: true },
+                  { label: "Его можно встраивать в другие устройства и панели", correct: true },
+                  { label: "Он всегда работает быстрее мыши в любых спецприложениях", correct: false }
+                ],
+                hint: "Стр. 19, «Трекбол»: проверьте список преимуществ и единственный указанный недостаток."
+              },
+              {
+                q: "Отметьте ВСЕ недостатки обычной мыши, которые выделяет учебник:",
+                opts: [
+                  { label: "Для её движения обязательно нужна плоская поверхность", correct: true },
+                  { label: "Чрезмерное пользование может вредить здоровью человека", correct: true },
+                  { label: "Она может легко сломаться или выйти из строя", correct: true },
+                  { label: "Она слишком сложна в освоении из-за десятков кнопок", correct: false }
+                ],
+                hint: "Стр. 18, «Недостатки мыши»: сравните пункты списка со страницей учебника."
+              },
+              {
+                q: "Отметьте ВСЕ верные факты о джойстике из параграфа:",
+                opts: [
+                  { label: "Позволяет управлять моторизованной инвалидной коляской с малым усилием", correct: true },
+                  { label: "Применяется для управления самолётом даже в очень сложных условиях", correct: true },
+                  { label: "Им сложнее делать мелкие точные движения курсора, чем мышью", correct: true },
+                  { label: "Он подходит только для видеоигр и не используется в реальной технике", correct: false }
+                ],
+                hint: "Стр. 19, «Джойстик» и рис. 2.04: посмотрите сферы применения и недостаток в конце раздела."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "multi",
+              badge: "Уровень 2 • Понимание (стр. 18–19)",
+              prompt: v.q,
+              hintRef: v.hint,
+              options: shuffle(v.opts)
+            };
+          },
+
+          // Уровень 3 • Применение (подбор манипулятора под жизненный сценарий)
+          function () {
+            const pool = [
+              {
+                left: "Студент работает на ноутбуке в дороге, где нет свободного стола и неудобно носить отдельные гаджеты",
+                right: "Трекпад (сенсорная панель)"
+              },
+              {
+                left: "Человеку с ограниченной подвижностью нужно управлять моторизованной коляской с минимальным усилием (рис. 2.04)",
+                right: "Джойстик"
+              },
+              {
+                left: "Оператору нужен неподвижный стабильный манипулятор, который встраивается прямо в пульт без коврика",
+                right: "Трекбол"
+              },
+              {
+                left: "Пользователю за ровным письменным столом важны высокая точность мелких движений курсора и простота выбора",
+                right: "Мышь"
+              },
+              {
+                left: "Геймеру нужно быстро управлять прыжками и наклонами персонажа, ощущая полный контроль в игре",
+                right: "Джойстик"
+              }
+            ];
+            const chosen = pickMany(pool, 3);
+            return {
+              type: "matching",
+              badge: "Уровень 3 • Применение (стр. 18–19)",
+              prompt: "Подберите лучший манипулятор для каждой ситуации (одно и то же устройство может подойти к разным случаям):",
+              hintRef: "Стр. 18–19 (§ 2.01): сопоставьте условия ситуации с плюсами каждого манипулятора.",
+              pairs: chosen,
+              choices: [
+                "Мышь",
+                "Трекпад (сенсорная панель)",
+                "Трекбол",
+                "Джойстик"
+              ]
+            };
+          }
+        ]
+      };
+
+      // === ЭТАП 3: Сенсорные экраны и графический планшет ===
+      const STAGE_03 = {
+        id: 3,
+        title: "Сенсорные экраны и графический планшет",
+        shortName: "3. Сенсор и планшет",
+        ref: "§ 2.01, стр. 19–21",
+        duration60Sec: 360,
+        duration35Sec: 240,
+        levels: [
+          // Уровень 1 • Знание (ключевые факты о сенсорных экранах и планшете)
+          function () {
+            const variants = [
+              {
+                q: "В чём главная особенность сенсорного экрана среди компьютерных устройств?",
+                ok: "Он работает одновременно как устройство ввода и как устройство вывода",
+                w1: "Он работает без подключения к центральному процессору",
+                w2: "Он умеет распознавать только нажатия специального электронного пера",
+                w3: "Он используется исключительно в смартфонах и не ставится на киоски",
+                hint: "Стр. 19, раздел «Сенсорный экран»: посмотрите второе предложение."
+              },
+              {
+                q: "Как резистивный сенсорный экран определяет место касания?",
+                ok: "Верхний гибкий слой прогибается от давления, и между слоями меняется сопротивление",
+                w1: "Экран улавливает электрическое поле пальца ещё до сильного нажатия",
+                w2: "Под экраном катается миниатюрный шарик, отслеживающий палец",
+                w3: "Встроенная камера фотографирует палец и ищет его координаты",
+                hint: "Стр. 20, абзац про резистивный тип сенсорных экранов."
+              },
+              {
+                q: "Как ведёт себя курсор, если коснуться пером правого верхнего угла графического планшета?",
+                ok: "Курсор мгновенно перемещается прямо в правый верхний угол экрана",
+                w1: "Курсор остаётся на месте, пока не проведёшь пером через весь планшет",
+                w2: "На экране автоматически открывается меню выбора шрифтов",
+                w3: "Планшет запоминает точку, но двигает курсор только после щелчка мышью",
+                hint: "Стр. 21, «Графический планшет»: прочитайте второй абзац про активную поверхность."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "single",
+              badge: "Уровень 1 • Знание (стр. 19–21)",
+              prompt: v.q,
+              hintRef: v.hint,
+              options: shuffle([
+                { label: v.ok, correct: true },
+                { label: v.w1, correct: false },
+                { label: v.w2, correct: false },
+                { label: v.w3, correct: false }
+              ])
+            };
+          },
+
+          // Уровень 2 • Понимание (сравнение технологий и применений)
+          function () {
+            const pool = [
+              {
+                left: "Резистивный сенсорный экран",
+                right: "Дешевле в производстве, срабатывает от давления любого предмета"
+              },
+              {
+                left: "Ёмкостный сенсорный экран",
+                right: "Чувствует электрополе тела и понимает жесты несколькими пальцами"
+              },
+              {
+                left: "Ограничение ёмкостного экрана",
+                right: "Выше цена и не реагирует на обычный механический стилус"
+              },
+              {
+                left: "Билетный автомат на вокзале (рис. 2.05)",
+                right: "Устойчив к погоде на платформе и не требует компьютерной грамотности"
+              },
+              {
+                left: "Графический планшет",
+                right: "Удобен для рисования, обводки эскизов с бумаги и иероглифов"
+              }
+            ];
+            const chosen = pickMany(pool, 3);
+            return {
+              type: "matching",
+              badge: "Уровень 2 • Понимание (стр. 20–21)",
+              prompt: "Сопоставьте каждое устройство или технологию с её главной особенностью из учебника:",
+              hintRef: "Стр. 20–21: проверьте сравнение резистивного и ёмкостного экранов, а также абзац о графическом планшете.",
+              pairs: chosen,
+              choices: shuffle(chosen.map(function (p) { return p.right; }))
+            };
+          },
+
+          // Уровень 3 • Применение (техпаспорт интерфейса по карточке задачи)
+          function () {
+            const variants = [
+              {
+                cardTitle: "КЕЙС №301 • Бюджетный киоск в прохладном помещении",
+                cardBody: "Нужен недорогой сенсорный экран, на который посетители смогут уверенно нажимать не только пальцем, но и обычным пластиковым стилусом.",
+                answer: "ЭКРАН-ДАВЛЕНИЕ-СТИЛУС",
+                hint: "Стр. 20: дешевле в производстве и работает с обычным стилусом резистивный экран (принцип — давление)."
+              },
+              {
+                cardTitle: "КЕЙС №302 • Современный смартфон с интерактивной картой",
+                cardBody: "Пользователю нужна мгновенная чувствительность без сильного нажима, чтобы плавно увеличивать и поворачивать карту жестами нескольких пальцев.",
+                answer: "ЭКРАН-ПОЛЕ-ПАЛЬЦЫ",
+                hint: "Стр. 20: жесты несколькими пальцами поддерживает ёмкостный экран, чувствительный к электрическому полю тела."
+              },
+              {
+                cardTitle: "КЕЙС №303 • Рабочее место художника и каллиграфа",
+                cardBody: "Мастеру нужно копировать бумажные наброски, рисуя поверх листа, и удобно выводить сложные китайские и японские иероглифы.",
+                answer: "ПЛАНШЕТ-ДВИЖЕНИЕ-ПЕРО",
+                hint: "Стр. 21, «Графический планшет»: принимает ввод с пера и использует технологию обнаружения движения."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "input",
+              badge: "Уровень 3 • Применение (стр. 20–21)",
+              prompt:
+                'Изучите задачу и соберите 3-словный код технического решения (только русские буквы через дефис):' +
+                '<div class="mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 border border-slate-700 text-left font-normal">' +
+                  '<div class="text-xs font-extrabold uppercase tracking-wider text-emerald-400 mb-1">' + v.cardTitle + '</div>' +
+                  '<div class="text-sm leading-relaxed text-slate-200">' + v.cardBody + '</div>' +
+                '</div>',
+              helperAlphabet: "Формат: УСТРОЙСТВО-ПРИНЦИП-ЧЕМ_УПРАВЛЯЕМ | Слот 1: ЭКРАН / ПЛАНШЕТ | Слот 2: ДАВЛЕНИЕ / ПОЛЕ / ДВИЖЕНИЕ | Слот 3: СТИЛУС / ПАЛЬЦЫ / ПЕРО",
+              placeholder: "СЛОВО-СЛОВО-СЛОВО",
+              expectedAnswer: v.answer,
+              hintRef: v.hint
+            };
+          }
+        ]
+      };
+
+// === ЭТАП 4: Сенсоры (датчики): температура, давление и свет ===
+      const STAGE_04 = {
+        id: 4,
+        title: "Сенсоры (датчики): температура, давление и свет",
+        shortName: "4. Сенсоры",
+        ref: "§ 2.01, стр. 21–22",
+        duration60Sec: 360,
+        duration35Sec: 240,
+        levels: [
+          // Уровень 1 • Знание (устройство и главные правила о сенсорах)
+          function () {
+            const variants = [
+              {
+                q: "Почему учебник особо подчёркивает, что датчик температуры нельзя называть «тепловым датчиком» или «термометром»?",
+                ok: "Тепло — не единица измерения, а термометр создан для глаз человека, а не для процессора",
+                w1: "Термометры умеют измерять только отрицательную температуру на улице",
+                w2: "Датчик температуры работает без электричества и сам нагревает воду",
+                w3: "Слово «термометр» используют только в автомобильных сигнализациях",
+                hint: "Стр. 21, последний абзац раздела «Сенсоры» (внизу страницы)."
+              },
+              {
+                q: "Какое главное правило о работе всех сенсоров просит запомнить учебник?",
+                ok: "Сенсоры сами не принимают решений — они лишь постоянно собирают данные для процессора",
+                w1: "Сенсоры включаются только тогда, когда человек нажимает клавишу на клавиатуре",
+                w2: "Сенсоры самостоятельно запускают моторы и нагреватели без участия процессора",
+                w3: "Сенсоры продолжают исправно измерять данные даже при полном отключении питания",
+                hint: "Стр. 21, раздел «Сенсоры» (4-й абзац и рамка «Ключевое слово»)."
+              },
+              {
+                q: "Посмотрите на блок-схему стиральной машины (рис. 2.06). Что происходит после проверки температуры воды, если ответ «Нет»?",
+                ok: "Выполняется шаг «Нагреть воду» (процессор включает нагревательный элемент)",
+                w1: "Машина сразу переходит к шагу «Начать стирку» в холодной воде",
+                w2: "Машина открывает дверцу и полностью останавливает работу",
+                w3: "Датчик температуры сам отключает электричество во всей машине",
+                hint: "Стр. 22, блок-схема на рис. 2.06 «Применение датчика температуры в стиральной машине»."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "single",
+              badge: "Уровень 1 • Знание (стр. 21–22)",
+              prompt: v.q,
+              hintRef: v.hint,
+              options: shuffle([
+                { label: v.ok, correct: true },
+                { label: v.w1, correct: false },
+                { label: v.w2, correct: false },
+                { label: v.w3, correct: false }
+              ])
+            };
+          },
+
+          // Уровень 2 • Понимание (плюсы, минусы и отличия датчиков)
+          function () {
+            const variants = [
+              {
+                q: "Отметьте ВСЕ верные утверждения о плюсах и минусах сенсоров из учебника:",
+                opts: [
+                  { label: "Надёжнее человека, так как человек может забыть выполнить указания", correct: true },
+                  { label: "Незаменимы там, куда опасно подходить человеку (например, у ядерного реактора)", correct: true },
+                  { label: "Перестают работать, если отключится питание или сядет аккумулятор", correct: true },
+                  { label: "Работают только после ручного нажатия кнопки на клавиатуре", correct: false }
+                ],
+                hint: "Стр. 21, раздел «Сенсоры»: проверьте список преимуществ и следующий за ним абзац о недостатке."
+              },
+              {
+                q: "Отметьте ВСЕ реальные сферы применения датчиков температуры, указанные в учебнике:",
+                opts: [
+                  { label: "Контроль комнатной температуры в системах отопления и кондиционирования", correct: true },
+                  { label: "Поддержание нужного микроклимата в теплицах (рис. 2.07)", correct: true },
+                  { label: "Контроль нагрева в реакционных сосудах на научных экспериментах", correct: true },
+                  { label: "Определение того, кто наступил на ковёр — человек или кошка", correct: false }
+                ],
+                hint: "Стр. 22, список применений сенсоров температуры и рис. 2.07."
+              },
+              {
+                q: "Отметьте ВСЕ верные факты о сенсорах давления и света:",
+                opts: [
+                  { label: "Панель под ковром считается сенсором, только если процессор сам решает, человек это или кошка", correct: true },
+                  { label: "Сенсор света в автомобиле помогает автоматически включать свет, когда темнеет", correct: true },
+                  { label: "В охранной системе человек перекрывает луч, и сенсор сообщает процессору о падении света", correct: true },
+                  { label: "Если напорная панель просто срабатывает при любом ударе — это тоже полноценный сенсор", correct: false }
+                ],
+                hint: "Стр. 22, разделы «Сенсоры давления» и «Сенсоры света»."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "multi",
+              badge: "Уровень 2 • Понимание (стр. 21–22)",
+              prompt: v.q,
+              hintRef: v.hint,
+              options: shuffle(v.opts)
+            };
+          },
+
+          // Уровень 3 • Применение (разбор практических систем со стр. 22)
+          function () {
+            const pool = [
+              {
+                left: "Стиральная машина проверяет, достаточно ли тёплая вода перед стартом стирки (рис. 2.06)",
+                right: "Сенсор температуры"
+              },
+              {
+                left: "Автоматика следит за климатом в теплице и в доме с центральным отоплением (рис. 2.07)",
+                right: "Сенсор температуры"
+              },
+              {
+                left: "Панель под ковром передаёт измерения процессору, чтобы отличить вора от домашней кошки",
+                right: "Сенсор давления"
+              },
+              {
+                left: "Напорная панель под ковром просто замыкает тревогу при любом ударе без анализа процессором",
+                right: "Обычная кнопка (не сенсор)"
+              },
+              {
+                left: "Автомобиль сам включает свет, когда на улице наступают сумерки",
+                right: "Сенсор света"
+              },
+              {
+                left: "Человек пересекает луч в комнате, количество света падает, и процессор фиксирует движение",
+                right: "Сенсор света"
+              }
+            ];
+            const chosen = pickMany(pool, 3);
+            return {
+              type: "matching",
+              badge: "Уровень 3 • Применение (стр. 22)",
+              prompt: "Определите, какое устройство работает в каждой бытовой или охранной системе (один тип может встретиться дважды):",
+              hintRef: "Стр. 22, рис. 2.06–2.07 и разделы «Сенсоры давления» и «Сенсоры света».",
+              pairs: chosen,
+              choices: [
+                "Сенсор температуры",
+                "Сенсор давления",
+                "Сенсор света",
+                "Обычная кнопка (не сенсор)"
+              ]
+            };
+          }
+        ]
+      };
+
+      // === ЭТАП 5: Ввод изображений, видео, звука и ИК-пульт ===
+      const STAGE_05 = {
+        id: 5,
+        title: "Ввод изображений, видео, звука и ИК-пульт",
+        shortName: "5. Медиа и пульт",
+        ref: "§ 2.01, стр. 22–24",
+        duration60Sec: 360,
+        duration35Sec: 240,
+        levels: [
+          // Уровень 1 • Знание (принципы работы медиаустройств)
+          function () {
+            const variants = [
+              {
+                q: "Из каких маленьких цветных точек цифровая камера собирает изображение и как они влияют на снимок?",
+                ok: "Из пикселей («элементов изображения»): чем больше пикселей, тем выше качество фото",
+                w1: "Из магнитных полосок: чем они шире, тем быстрее сохраняется кадр",
+                w2: "Из звуковых сэмплов: чем их меньше, тем ярче цвета фотографии",
+                w3: "Из инфракрасных кодов: каждая кнопка камеры отвечает за один цвет",
+                hint: "Стр. 23, раздел «Цифровая камера» (первый абзац)."
+              },
+              {
+                q: "В чём главный недостаток веб-камеры по сравнению с обычной видеокамерой?",
+                ok: "У веб-камеры нет собственной памяти — для работы она должна быть подключена к компьютеру",
+                w1: "Веб-камеру нельзя оставлять включённой надолго для видеонаблюдения",
+                w2: "Веб-камера не подходит для программ видеосвязи и онлайн-встреч",
+                w3: "Веб-камера умеет делать только чёрно-белые фотографии с бумаги",
+                hint: "Стр. 23, раздел «Видеокамеры и веб-камеры» (последнее предложение)."
+              },
+              {
+                q: "Как обычный планшетный сканер получает цифровое изображение с бумажного листа?",
+                ok: "Направляет свет на изображение и сохраняет отражённый свет в компьютерной системе",
+                w1: "Прокатывает лист через магнитную головку для считывания чернил",
+                w2: "Измеряет давление бумаги на стеклянную поверхность",
+                w3: "Преобразует звуковые колебания бумаги в текст через микрофон",
+                hint: "Стр. 22, раздел «Сканер» (в самом низу страницы)."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "single",
+              badge: "Уровень 1 • Знание (стр. 22–23)",
+              prompt: v.q,
+              hintRef: v.hint,
+              options: shuffle([
+                { label: v.ok, correct: true },
+                { label: v.w1, correct: false },
+                { label: v.w2, correct: false },
+                { label: v.w3, correct: false }
+              ])
+            };
+          },
+
+          // Уровень 2 • Понимание (особенности камер, микрофона, пульта и MIDI)
+          function () {
+            const variants = [
+              {
+                q: "Отметьте ВСЕ преимущества цифровой камеры перед плёночной и возможности веб-камеры:",
+                opts: [
+                  { label: "Снимок можно сразу просмотреть и удалить, если качество низкое", correct: true },
+                  { label: "Цифровые фото легче редактировать и вставлять в электронные документы", correct: true },
+                  { label: "Веб-камеру можно оставлять включённой для удалённого присмотра за домом или пожилыми людьми", correct: true },
+                  { label: "Веб-камера хранит видео на встроенной карте памяти без компьютера", correct: false }
+                ],
+                hint: "Стр. 23, разделы «Цифровая камера» и «Видеокамеры и веб-камеры»."
+              },
+              {
+                q: "Отметьте ВСЕ верные утверждения о микрофоне и пульте дистанционного управления:",
+                opts: [
+                  { label: "Микрофон позволяет добавлять голос за кадром и переводить речь в текст", correct: true },
+                  { label: "При нажатии кнопки пульт излучает инфракрасный свет со своим кодом", correct: true },
+                  { label: "Предметы между пультом и телевизором могут мешать управлению", correct: true },
+                  { label: "Инфракрасный пульт свободно управляет техникой сквозь стены и мебель", correct: false }
+                ],
+                hint: "Стр. 24, разделы «Микрофон» и «Пульт»."
+              },
+              {
+                q: "Отметьте ВСЕ верные факты о MIDI-клавиатуре (рис. 2.08):",
+                opts: [
+                  { label: "Подключается к ПК через MIDI-интерфейс, оцифровывая высоту тона и длительность", correct: true },
+                  { label: "Хранение MIDI-данных занимает меньше места, чем хранение звуковых сэмплов", correct: true },
+                  { label: "Минус технологии — нужен хотя бы базовый уровень музыкальной грамотности", correct: true },
+                  { label: "Одну и ту же MIDI-запись нельзя воспроизвести на разных устройствах", correct: false }
+                ],
+                hint: "Стр. 24, раздел «MIDI-клавиатура» и рис. 2.08."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "multi",
+              badge: "Уровень 2 • Понимание (стр. 23–24)",
+              prompt: v.q,
+              hintRef: v.hint,
+              options: shuffle(v.opts)
+            };
+          },
+
+          // Уровень 3 • Применение (подбор медиаустройства по техзаданию)
+          function () {
+            const variants = [
+              {
+                cardTitle: "ЗАПРОС №501 • Домашний видеозвонок и присмотр",
+                cardBody: "Нужно устройство для видеоконференций в Skype и круглосуточной трансляции на сайт. Своей памяти у него нет — оно всегда работает в связке с компьютером.",
+                answer: "КАМЕРА-ВИДЕО-ПК",
+                hint: "Стр. 23, раздел «Видеокамеры и веб-камеры»: веб-камера передаёт видео и работает только при подключении к компьютеру."
+              },
+              {
+                cardTitle: "ЗАПРОС №502 • Удобное управление гостиной",
+                cardBody: "Хозяин хочет переключать телеканалы и закрывать шторы с дивана. Устройство посылает инфракрасный сигнал, где каждая кнопка передаёт собственный код.",
+                answer: "ПУЛЬТ-ЛУЧ-КОД",
+                hint: "Стр. 24, раздел «Пульт»: инфракрасный свет (луч) и уникальный код каждой кнопки."
+              },
+              {
+                cardTitle: "ЗАПРОС №503 • Компактная запись музыки на компьютере",
+                cardBody: "Музыканту нужно записать мелодию (высоту тона и длительность) через специальный интерфейс так, чтобы файл занимал меньше места, чем обычные аудиосэмплы.",
+                answer: "МИДИ-НОТЫ-МЕСТО",
+                hint: "Стр. 24, раздел «MIDI-клавиатура» (рис. 2.08): оцифровка параметров нот экономит место хранения."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "input",
+              badge: "Уровень 3 • Применение (стр. 23–24)",
+              prompt:
+                'Прочитайте запрос пользователя и соберите 3-словный код устройства (только русские буквы через дефис):' +
+                '<div class="mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 border border-slate-700 text-left font-normal">' +
+                  '<div class="text-xs font-extrabold uppercase tracking-wider text-sky-400 mb-1">' + v.cardTitle + '</div>' +
+                  '<div class="text-sm leading-relaxed text-slate-200">' + v.cardBody + '</div>' +
+                '</div>',
+              helperAlphabet: "Формат: УСТРОЙСТВО-СИГНАЛ-ОСОБЕННОСТЬ | Слот 1: КАМЕРА (веб-камера) / ПУЛЬТ / МИДИ | Слот 2: ВИДЕО / ЛУЧ / НОТЫ | Слот 3: ПК (работает с ПК) / КОД (код кнопки) / МЕСТО (экономит место)",
+              placeholder: "СЛОВО-СЛОВО-СЛОВО",
+              expectedAnswer: v.answer,
+              hintRef: v.hint
+            };
+          }
+        ]
+      };
+
+      // === ЭТАП 6: Оптический и магнитный прямой ввод: OCR, OMR и MICR ===
+      const STAGE_06 = {
+        id: 6,
+        title: "Оптический и магнитный прямой ввод: OCR, OMR и MICR",
+        shortName: "6. OCR, OMR, MICR",
+        ref: "§ 2.02, стр. 24–26, 28",
+        duration60Sec: 360,
+        duration35Sec: 180,
+        levels: [
+          // Уровень 1 • Знание (как работают OCR, OMR и MICR)
+          function () {
+            const variants = [
+              {
+                q: "На что обращает внимание система OMR при сканировании бланка теста или бюллетеня для голосования?",
+                ok: "Только на расположение отметок на листе, а не на форму символов",
+                w1: "На форму каждой написанной буквы, чтобы перевести её в текстовый редактор",
+                w2: "На магнитный заряд специальных чернил в нижней части листа",
+                w3: "На толщину чёрно-белых полос штрих-кода",
+                hint: "Стр. 25, четвёртый абзац раздела «OCR и OMR»."
+              },
+              {
+                q: "Где и зачем применяется технология MICR (рис. 2.10)?",
+                ok: "В банках: наносит магнитными чернилами данные внизу чеков для быстрого и точного чтения",
+                w1: "В школах: сканирует карандашные галочки в бланках контрольных тестов",
+                w2: "В супермаркетах: считывает цену и страну производства по чёрным полоскам",
+                w3: "В библиотеках: переводит рукописные сочинения в редактируемый текст",
+                hint: "Стр. 25, раздел «MICR» и рис. 2.10."
+              },
+              {
+                q: "Как программа OCR превращает отсканированный бумажный текст в редактируемый документ?",
+                ok: "Сравнивает форму каждого символа с известными ей образцами и сохраняет совпадения",
+                w1: "Пропускает страницу над магнитом, чтобы зарядить типографскую краску",
+                w2: "Ищет только закрашенные кружочки в строго заданных координатах листа",
+                w3: "Считывает встроенный в бумагу радиочип с помощью антенны",
+                hint: "Стр. 24, раздел «OCR и OMR» (последний абзац)."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "single",
+              badge: "Уровень 1 • Знание (стр. 24–25)",
+              prompt: v.q,
+              hintRef: v.hint,
+              options: shuffle([
+                { label: v.ok, correct: true },
+                { label: v.w1, correct: false },
+                { label: v.w2, correct: false },
+                { label: v.w3, correct: false }
+              ])
+            };
+          },
+
+          // Уровень 2 • Понимание (работа со сводной таблицей 2.01 на стр. 28)
+          function () {
+            const pool = [
+              {
+                left: "Главное преимущество OCR",
+                right: "Быстро и точно: не нужно перепечатывать вручную, дешевле по рабочей силе"
+              },
+              {
+                left: "Главный недостаток OCR",
+                right: "Трудности с чтением почерка; результат нужно проверять на ошибки"
+              },
+              {
+                left: "Главный недостаток OMR",
+                right: "Формы должны быть чётко оформлены; считываются лишь заданные области"
+              },
+              {
+                left: "Главное преимущество MICR",
+                right: "Высокая безопасность: специальные магнитные чернильные метки нельзя изменить"
+              },
+              {
+                left: "Главный недостаток MICR",
+                right: "Ограничено число читаемых символов, а аппарат и чернила дорогие"
+              }
+            ];
+            const chosen = pickMany(pool, 3);
+            return {
+              type: "matching",
+              badge: "Уровень 2 • Понимание (стр. 28, табл. 2.01)",
+              prompt: "Откройте таблицу 2.01 на стр. 28 и сопоставьте технологии прямого ввода с их плюсами и минусами:",
+              hintRef: "Стр. 28, таблица 2.01 «Преимущества и недостатки прямого ввода данных» (верхние три строки).",
+              pairs: chosen,
+              choices: shuffle(chosen.map(function (p) { return p.right; }))
+            };
+          },
+
+          // Уровень 3 • Применение (диагностика технологии по рабочей карточке)
+          function () {
+            const variants = [
+              {
+                cardTitle: "ЗАДАЧА №601 • Стойка паспортного контроля",
+                cardBody: "Нужно мгновенно считать напечатанный текст из паспорта прямо в компьютер без ручного набора. Если бумага размыта, возможны ошибки распознавания.",
+                answer: "OCR-TEXT-PASS",
+                hint: "Стр. 25, первый и второй абзацы: OCR для паспортов и удостоверений личности."
+              },
+              {
+                cardTitle: "ЗАДАЧА №602 • Экспресс-проверка 500 бланков олимпиады",
+                cardBody: "Участники отмечали ответы в специальных клетках. Сканер быстро проверяет расположение меток, но любое пятно на листе может ошибочно считаться ответом.",
+                answer: "OMR-MARK-TEST",
+                hint: "Стр. 25, четвёртый и пятый абзацы: OMR для тестов и риск пятен на листе."
+              },
+              {
+                cardTitle: "ЗАДАЧА №603 • Обработка бумажных чеков в банке",
+                cardBody: "Нижний край чека сначала проходит над магнитом для зарядки, а затем считывающая головка распознаёт уникальную магнитную волну номера банка, счёта и чека.",
+                answer: "MICR-INK-BANK",
+                hint: "Стр. 26, второй абзац: зарядка магнитных чернил и чтение уникальной волны головкой MICR."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "input",
+              badge: "Уровень 3 • Применение (стр. 25–26)",
+              prompt:
+                'Определите технологию для бизнес-задачи и введите код из 3 сегментов (латинские буквы через дефис):' +
+                '<div class="mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 border border-slate-700 text-left font-normal">' +
+                  '<div class="text-xs font-extrabold uppercase tracking-wider text-amber-400 mb-1">' + v.cardTitle + '</div>' +
+                  '<div class="text-sm leading-relaxed text-slate-200">' + v.cardBody + '</div>' +
+                '</div>',
+              helperAlphabet: "Формат: ТЕХНОЛОГИЯ-ОБЪЕКТ-СФЕРА (только латиница) | Слот 1: OCR / OMR / MICR | Слот 2: TEXT (текст) / MARK (метки) / INK (чернила) | Слот 3: PASS (паспорт) / TEST (тест) / BANK (банк)",
+              placeholder: "CODE-CODE-CODE",
+              expectedAnswer: v.answer,
+              hintRef: v.hint
+            };
+          }
+        ]
+      };
+
+// === ЭТАП 7: Автоидентификация и платёжные карты ===
+      const STAGE_07 = {
+        id: 7,
+        title: "Автоидентификация и платёжные карты",
+        shortName: "7. Штрих-код, RFID, карты",
+        ref: "§ 2.02, стр. 26–28",
+        duration60Sec: 360,
+        duration35Sec: 240,
+        levels: [
+          // Уровень 1 • Знание (устройство штрих-кода, RFID и карт)
+          function () {
+            const variants = [
+              {
+                q: "Чего, согласно учебнику, НЕТ внутри штрих-кода обычного товара в супермаркете?",
+                ok: "Цены товара (в коде хранятся только номера страны, производителя, товара и чека)",
+                w1: "Номера страны производства этого товара",
+                w2: "Номера организации-производителя",
+                w3: "Номера самого продукта для базы магазина",
+                hint: "Стр. 26, раздел «Штрих-код ридер» (список внизу раздела и строка сразу под ним)."
+              },
+              {
+                q: "Из каких трёх обязательных элементов состоит система радиочастотной идентификации RFID?",
+                ok: "Сканирующая антенна, декодер для считывания данных и запрограммированная метка RFID",
+                w1: "Лазерный луч, порошковый тонер и вращающийся барабан",
+                w2: "Магнитная полоса, цифровая клавиатура и бумажный чек",
+                w3: "Чёрно-белые полосы, оптический сканер и инфракрасный пульт",
+                hint: "Стр. 26, раздел «Устройство идентификации RFID» (четвёртый абзац)."
+              },
+              {
+                q: "Как проходит проверка при оплате картой с чипом и PIN-кодом (рис. 2.11)?",
+                ok: "Карту вставляют в считыватель, а введённый с цифровой клавиатуры PIN сравнивается с кодом на чипе",
+                w1: "Карту держат в нескольких метрах от кассы, и платёж проходит без ввода кода",
+                w2: "Кассир вручную сверяет подпись на обратной стороне с базой магазина",
+                w3: "Считыватель заряжает магнитные чернила на карте и проверяет форму цифр",
+                hint: "Стр. 27, раздел «Считыватели чипов и PIN-кодов» и рис. 2.11."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "single",
+              badge: "Уровень 1 • Знание (стр. 26–27)",
+              prompt: v.q,
+              hintRef: v.hint,
+              options: shuffle([
+                { label: v.ok, correct: true },
+                { label: v.w1, correct: false },
+                { label: v.w2, correct: false },
+                { label: v.w3, correct: false }
+              ])
+            };
+          },
+
+          // Уровень 2 • Понимание (плюсы, минусы и сравнения — каждый вариант по одной странице)
+          function () {
+            const variants = [
+              {
+                q: "Отметьте ВСЕ верные факты о штрих-кодах и метках RFID:",
+                opts: [
+                  { label: "Пары тёмных и светлых полос штрих-кода кодируют числа от 0 до 9", correct: true },
+                  { label: "Метки RFID работают даже в нескольких метрах от сканера без точного наведения", correct: true },
+                  { label: "Когда слишком много меток RFID рядом, между ними возникают конфликты тегов", correct: true },
+                  { label: "Метку RFID нужно обязательно плотно прижимать к стеклу сканера", correct: false }
+                ],
+                hint: "Стр. 26, разделы «Штрих-код ридер» и «Устройство идентификации RFID»."
+              },
+              {
+                q: "Отметьте ВСЕ верные утверждения о картах-ключах, чипах и смарт-картах (рис. 2.11–2.12):",
+                opts: [
+                  { label: "Если потерять магнитную карту-ключ от отеля, по ней нельзя понять, от какой она комнаты", correct: true },
+                  { label: "Бесконтактные платежи без ввода PIN обычно ограничены небольшими покупками", correct: true },
+                  { label: "Смарт-карта со встроенным микропроцессором ускоряет оплату, например в школьной столовой", correct: true },
+                  { label: "Данные с обычной магнитной полосы невозможно прочитать или скопировать", correct: false }
+                ],
+                hint: "Стр. 27, первый абзац и раздел «Смарт-карты и бесконтактная оплата» (рис. 2.11–2.12)."
+              },
+              {
+                q: "Откройте таблицу 2.01 на стр. 28 и отметьте ВСЕ верные выводы из неё:",
+                opts: [
+                  { label: "Считыватель штрих-кода автоматически обновляет учёт запасов и экономит время при смене цен", correct: true },
+                  { label: "Чип на карте хранит больше данных, чем магнитная лента, и его сложно клонировать", correct: true },
+                  { label: "Если магнитная лента повреждена, записанные на ней данные будут потеряны", correct: true },
+                  { label: "Штрих-код продолжает безошибочно читаться, даже если наклейка сильно порвана", correct: false }
+                ],
+                hint: "Стр. 28, таблица 2.01 «Преимущества и недостатки прямого ввода данных» (нижние три строки)."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "multi",
+              badge: "Уровень 2 • Понимание (стр. 26–28)",
+              prompt: v.q,
+              hintRef: v.hint,
+              options: shuffle(v.opts)
+            };
+          },
+
+          // Уровень 3 • Применение (подбор технологии автоидентификации по карточке)
+          function () {
+            const variants = [
+              {
+                cardTitle: "КЕЙС №701 • Логистика: вагоны поездов и контейнеры",
+                cardBody: "Нужно считывать уникальный код объектов прямо в движении на расстоянии нескольких метров от сканера — без точного наведения на полоски.",
+                answer: "МЕТКА-РАДИО-ДАЛЕКО",
+                hint: "Стр. 26, раздел «Устройство идентификации RFID» (абзац о преимуществах)."
+              },
+              {
+                cardTitle: "КЕЙС №702 • Отель и библиотечные пропуска",
+                cardBody: "Данные считываются невероятно быстро без опечаток, но карту нужно обязательно приводить в физический контакт со считывателем, а скопировать её довольно легко.",
+                answer: "ЛЕНТА-МАГНИТ-КОНТАКТ",
+                hint: "Стр. 28, таблица 2.01 (нижняя строка «Считыватель магнитной ленты»)."
+              },
+              {
+                cardTitle: "КЕЙС №703 • Большая перемена в школьной столовой",
+                cardBody: "Нужна карта со встроенным микропроцессором, которую можно пополнить заранее. Ученик просто проводит ею у ридера и не задерживает очередь.",
+                answer: "СМАРТ-ЧИП-ОЧЕРЕДЬ",
+                hint: "Стр. 27, раздел «Смарт-карты и бесконтактная оплата» (два последних абзаца) и рис. 2.12."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "input",
+              badge: "Уровень 3 • Применение (стр. 26–28)",
+              prompt:
+                'Изучите ситуацию и соберите 3-словный код подходящего решения (только русские буквы через дефис):' +
+                '<div class="mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 border border-slate-700 text-left font-normal">' +
+                  '<div class="text-xs font-extrabold uppercase tracking-wider text-violet-400 mb-1">' + v.cardTitle + '</div>' +
+                  '<div class="text-sm leading-relaxed text-slate-200">' + v.cardBody + '</div>' +
+                '</div>',
+              helperAlphabet: "Формат: ТЕХНОЛОГИЯ-ОСНОВА-СВОЙСТВО | Слот 1: МЕТКА (RFID) / ЛЕНТА (магнитная) / СМАРТ (смарт-карта) | Слот 2: РАДИО / МАГНИТ / ЧИП | Слот 3: ДАЛЕКО / КОНТАКТ / ОЧЕРЕДЬ",
+              placeholder: "СЛОВО-СЛОВО-СЛОВО",
+              expectedAnswer: v.answer,
+              hintRef: v.hint
+            };
+          }
+        ]
+      };
+
+      // === ЭТАП 8: Экраны дисплея и мультимедийный проектор ===
+      const STAGE_08 = {
+        id: 8,
+        title: "Экраны дисплея и мультимедийный проектор",
+        shortName: "8. Мониторы и проектор",
+        ref: "§ 2.03, стр. 28–29",
+        duration60Sec: 360,
+        duration35Sec: 180,
+        levels: [
+          // Уровень 1 • Знание (принципы работы экранов и проектора)
+          function () {
+            const variants = [
+              {
+                q: "Как создаёт изображение самый старый и тяжёлый тип монитора — CRT?",
+                ok: "Направляет электронный луч на поверхность экрана",
+                w1: "Пропускает белый свет через крошечные цветные окошки",
+                w2: "Проецирует свет от мощной хрупкой лампы на стену",
+                w3: "Распыляет цветные точки краски на стеклянную панель",
+                hint: "Стр. 28, раздел «CRT мониторы» (третье предложение)."
+              },
+              {
+                q: "Как устроен TFT-монитор, благодаря чему он получается таким тонким и лёгким?",
+                ok: "Белый свет за экраном проходит через крошечные цветные окошки, которые быстро открываются и закрываются",
+                w1: "Внутри корпуса спрятана укороченная электронно-лучевая трубка",
+                w2: "Изображение рисует миниатюрное перо с обратной стороны стекла",
+                w3: "Он вообще не имеет подсветки и работает только при солнечном свете",
+                hint: "Стр. 28, раздел «TFT мониторы» (первый абзац)."
+              },
+              {
+                q: "Что в учебнике названо единственным ограничением размера картинки мультимедийного проектора (рис. 2.13)?",
+                ok: "Мощность или яркость света, излучаемого проектором",
+                w1: "Объём оперативной памяти подключённого ноутбука",
+                w2: "Толщина кабеля между компьютером и проектором",
+                w3: "Число цветов в палитре IPS-матрицы",
+                hint: "Стр. 29, раздел «Мультимедийный проектор» (второе предложение)."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "single",
+              badge: "Уровень 1 • Знание (стр. 28–29)",
+              prompt: v.q,
+              hintRef: v.hint,
+              options: shuffle([
+                { label: v.ok, correct: true },
+                { label: v.w1, correct: false },
+                { label: v.w2, correct: false },
+                { label: v.w3, correct: false }
+              ])
+            };
+          },
+
+          // Уровень 2 • Понимание (сравнение типов дисплеев и проектора)
+          function () {
+            const pool = [
+              {
+                left: "CRT-монитор",
+                right: "Очень тяжёлый и дешёвый, но картинку видно, даже не сидя прямо перед ним"
+              },
+              {
+                left: "TFT-монитор",
+                right: "Лёгкий, крепится на стену, ставится в ноутбуки и не утомляет глаза"
+              },
+              {
+                left: "IPS-панель",
+                right: "Хорошие углы обзора, цветопередача, контрастность и уровень чёрного"
+              },
+              {
+                left: "Светодиод (LED)",
+                right: "Тип используемого света (подсветки) в современном экране"
+              },
+              {
+                left: "Мультимедийный проектор (рис. 2.13)",
+                right: "Проецирует на большую поверхность, но его лампа дорогая и хрупкая"
+              }
+            ];
+            const chosen = pickMany(pool, 3);
+            return {
+              type: "matching",
+              badge: "Уровень 2 • Понимание (стр. 28–29)",
+              prompt: "Сопоставьте каждое устройство или компонент экрана с его главной характеристикой из параграфа:",
+              hintRef: "Стр. 28 (разделы «CRT мониторы», «TFT мониторы») и стр. 29 («IPS/LCD мониторы», «Мультимедийный проектор»).",
+              pairs: chosen,
+              choices: shuffle(chosen.map(function (p) { return p.right; }))
+            };
+          },
+
+          // Уровень 3 • Применение (подбор экрана/проектора по карточке задачи)
+          function () {
+            const variants = [
+              {
+                cardTitle: "ЗАДАЧА №801 • Компактный класс и забота о зрении",
+                cardBody: "Нужны тонкие мониторы, которые можно безопасно повесить на стену. Внутри нет электронного луча — свет идёт через крошечные цветные окошки, и глаза не устают.",
+                answer: "ЭКРАН-ОКОШКИ-СТЕНА",
+                hint: "Стр. 28, раздел «TFT мониторы» (первый и второй абзацы)."
+              },
+              {
+                cardTitle: "ЗАДАЧА №802 • Студия графического дизайна",
+                cardBody: "Нужен LED-экран с точной цветопередачей, отличной контрастностью и широкими углами обзора, пусть даже время реакции экрана уступает другим типам.",
+                answer: "ПАНЕЛЬ-ЦВЕТА-УГЛЫ",
+                hint: "Стр. 29, раздел «IPS/LCD мониторы» (второй и третий абзацы)."
+              },
+              {
+                cardTitle: "ЗАДАЧА №803 • Презентация в школьном актовом зале",
+                cardBody: "Нужно вывести картинку с компьютера на огромную стену. Важно помнить правило: не переносить прибор, пока не остыла его мощная хрупкая лампа!",
+                answer: "ПРОЕКТОР-ЛАМПА-ЗАЛ",
+                hint: "Стр. 29, раздел «Мультимедийный проектор» и рис. 2.13."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "input",
+              badge: "Уровень 3 • Применение (стр. 28–29)",
+              prompt:
+                'Прочитайте задачу и соберите 3-словный код технического выбора (только русские буквы через дефис):' +
+                '<div class="mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 border border-slate-700 text-left font-normal">' +
+                  '<div class="text-xs font-extrabold uppercase tracking-wider text-cyan-400 mb-1">' + v.cardTitle + '</div>' +
+                  '<div class="text-sm leading-relaxed text-slate-200">' + v.cardBody + '</div>' +
+                '</div>',
+              helperAlphabet: "Формат: ТИП-ОСОБЕННОСТЬ-УСЛОВИЕ | Слот 1: ЭКРАН (TFT) / ПАНЕЛЬ (IPS) / ПРОЕКТОР | Слот 2: ОКОШКИ / ЦВЕТА / ЛАМПА | Слот 3: СТЕНА / УГЛЫ / ЗАЛ",
+              placeholder: "СЛОВО-СЛОВО-СЛОВО",
+              expectedAnswer: v.answer,
+              hintRef: v.hint
+            };
+          }
+        ]
+      };
+
+      // === ЭТАП 9: Принтеры и плоттеры ===
+      const STAGE_09 = {
+        id: 9,
+        title: "Принтеры и плоттеры",
+        shortName: "9. Принтеры и плоттеры",
+        ref: "§ 2.03, стр. 29–31",
+        duration60Sec: 360,
+        duration35Sec: 240,
+        levels: [
+          // Уровень 1 • Знание (как печатают принтеры и плоттеры)
+          function () {
+            const variants = [
+              {
+                q: "Почему картинка со струйного принтера часто размазывается, если на лист попадёт вода?",
+                ok: "В струйных принтерах часто применяются водорастворимые чернила",
+                w1: "Струйный принтер печатает порошковым тонером без нагрева бумаги",
+                w2: "Бумага в струйном принтере пробивается острыми металлическими иглами",
+                w3: "Струйный принтер рисует только простым карандашом с помощью пера",
+                hint: "Стр. 29, раздел «Струйный принтер» (второй абзац)."
+              },
+              {
+                q: "Что такое тонер и сколько барабанов нужно лазерному принтеру для цветной печати?",
+                ok: "Порошок чернил; для цветной печати используют четыре барабана с тонером разных цветов",
+                w1: "Жидкая краска в тюбиках; для цветной печати нужен один общий барабан",
+                w2: "Красящая тканевая лента; для цветной печати нужны двенадцать игл",
+                w3: "Пластиковая нить; для цветной печати используются два виниловых резака",
+                hint: "Стр. 29, раздел «Лазерные принтеры» (первый и второй абзацы)."
+              },
+              {
+                q: "Чем векторная графика для плоттера отличается от форматов .jpeg, .bmp и .gif?",
+                ok: "Она создаётся не пикселями, а линиями с начальной и конечной точкой",
+                w1: "Она состоит только из чёрно-белых полосок разной толщины",
+                w2: "Она хранится исключительно в виде звуковых сигналов MIDI",
+                w3: "Она вообще не позволяет рисовать кривые, треугольники и квадраты",
+                hint: "Стр. 30, раздел «Плоттер» (первый абзац)."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "single",
+              badge: "Уровень 1 • Знание (стр. 29–30)",
+              prompt: v.q,
+              hintRef: v.hint,
+              options: shuffle([
+                { label: v.ok, correct: true },
+                { label: v.w1, correct: false },
+                { label: v.w2, correct: false },
+                { label: v.w3, correct: false }
+              ])
+            };
+          },
+
+          // Уровень 2 • Понимание (свойства принтеров и плоттеров — точная привязка к странице)
+          function () {
+            const variants = [
+              {
+                q: "Отметьте ВСЕ верные утверждения о лазерном и струйном принтерах:",
+                opts: [
+                  { label: "Тонер лазерного принтера токсичен, поэтому картриджи нужно аккуратно утилизировать", correct: true },
+                  { label: "Лазерный принтер нагревает бумагу, чтобы тонер закрепился на листе", correct: true },
+                  { label: "Струйный принтер дешевле других и часто печатает фото прямо с цифровых камер", correct: true },
+                  { label: "Отпечатки с лазерного принтера легко растекаются от капель воды", correct: false }
+                ],
+                hint: "Стр. 29, разделы «Лазерные принтеры» и «Струйный принтер»."
+              },
+              {
+                q: "Отметьте ВСЕ верные факты о матричном и широкоформатном принтерах (рис. 2.14):",
+                opts: [
+                  { label: "Матричный принтер прижимает чернильную ленту к бумаге набором штифтов (игл)", correct: true },
+                  { label: "Из-за механического принципа матричный принтер работает медленнее и шумно", correct: true },
+                  { label: "Широкоформатный принтер подходит для плакатов, макетов и больших таблиц", correct: true },
+                  { label: "Матричный принтер работает бесшумно и быстрее лазерного", correct: false }
+                ],
+                hint: "Стр. 30, разделы «Матричный принтер», «Широкоформатный принтер» и рис. 2.14."
+              },
+              {
+                q: "Отметьте ВСЕ верные утверждения о плоттерах (рис. 2.15):",
+                opts: [
+                  { label: "Плоттер идеален для планов зданий, чертежей кораблей и систем проектирования CAD", correct: true },
+                  { label: "Барабанный плоттер вращает бумагу на барабане и занимает меньше места, чем планшетный", correct: true },
+                  { label: "Вместо ручки на барабанный плоттер иногда ставят виниловый резак", correct: true },
+                  { label: "На планшетном плоттере бумага всегда наматывается на вращающийся барабан", correct: false }
+                ],
+                hint: "Стр. 30, раздел «Плоттер» (а также фото на рис. 2.15 на стр. 31)."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "multi",
+              badge: "Уровень 2 • Понимание (стр. 29–30)",
+              prompt: v.q,
+              hintRef: v.hint,
+              options: shuffle(v.opts)
+            };
+          },
+
+          // Уровень 3 • Применение (выбор печатающего устройства под реальный заказ)
+          function () {
+            const pool = [
+              {
+                left: "Большой офис: важны высокая скорость и качество, а документы не должны бояться воды",
+                right: "Лазерный принтер"
+              },
+              {
+                left: "Дом или маленький офис: нужен недорогой принтер для малых тиражей и точной печати фото",
+                right: "Струйный принтер"
+              },
+              {
+                left: "Механическая печать точками: набор игл бьёт по красящей ленте медленно и шумно",
+                right: "Матричный принтер"
+              },
+              {
+                left: "Полиграфия: нужно печатать огромные плакаты, макеты и гигантские электронные таблицы",
+                right: "Широкоформатный принтер"
+              },
+              {
+                left: "Архитектурное бюро: чёткие векторные чертежи (или резка винила) при экономии места в комнате",
+                right: "Барабанный плоттер"
+              }
+            ];
+            const chosen = pickMany(pool, 3);
+            return {
+              type: "matching",
+              badge: "Уровень 3 • Применение (стр. 29–31)",
+              prompt: "Подберите подходящее устройство печати для каждого заказа:",
+              hintRef: "Стр. 29 (лазерный, струйный) и стр. 30 (матричный, широкоформатный, плоттеры; рис. 2.14–2.15).",
+              pairs: chosen,
+              choices: [
+                "Лазерный принтер",
+                "Струйный принтер",
+                "Матричный принтер",
+                "Широкоформатный принтер",
+                "Барабанный плоттер"
+              ]
+            };
+          }
+        ]
+      };
+
+// === ЭТАП 10: Аудиовывод и устройства управления (актуаторы) ===
+      const STAGE_10 = {
+        id: 10,
+        title: "Аудиовывод и устройства управления (актуаторы)",
+        shortName: "10. Звук и актуаторы",
+        ref: "§ 2.03, стр. 31–32",
+        duration60Sec: 360,
+        duration35Sec: 180,
+        levels: [
+          // Уровень 1 • Знание (громкоговоритель, актуаторы, рис. 2.16)
+          function () {
+            const variants = [
+              {
+                q: "Как называется специальная программа, которая вместе с динамиком помогает людям, не видящим экран?",
+                ok: "Скринрайдер — он озвучивает содержимое экрана через динамик",
+                w1: "Декодер RFID — он считывает радиометки на расстоянии",
+                w2: "Термопара — она нагревает бумагу для закрепления тонера",
+                w3: "Виниловый резак — он вырезает графику вместо пера плоттера",
+                hint: "Стр. 31, раздел «Громкоговоритель» (второй абзац)."
+              },
+              {
+                q: "С какими устройствами ввода работают в паре исполнительные механизмы (актуаторы)?",
+                ok: "С датчиками (сенсорами) — оба типа работают автоматически без участия человека",
+                w1: "Только с механической мышью и клавиатурой QWERTY",
+                w2: "Исключительно с микрофоном и веб-камерой для видеозвонков",
+                w3: "Только с ручным сканером для распознавания бумажного текста",
+                hint: "Стр. 31, раздел «Устройства управления» (первый и второй абзацы)."
+              },
+              {
+                q: "Посмотрите на схему управления освещением (рис. 2.16). Что именно приводит в движение актуатор по команде компьютера?",
+                ok: "Выключатель, который включает или выключает лампочку",
+                w1: "Датчик давления под ковром у входной двери",
+                w2: "Звуковой зуммер внутри микроволновой печи",
+                w3: "Барабан с бумагой внутри плоттера",
+                hint: "Стр. 31, схема на рис. 2.16 «Использование компьютера для управления освещением»."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "single",
+              badge: "Уровень 1 • Знание (стр. 31)",
+              prompt: v.q,
+              hintRef: v.hint,
+              options: shuffle([
+                { label: v.ok, correct: true },
+                { label: v.w1, correct: false },
+                { label: v.w2, correct: false },
+                { label: v.w3, correct: false }
+              ])
+            };
+          },
+
+          // Уровень 2 • Понимание (роль каждого устройства аудиовывода и управления)
+          function () {
+            const pool = [
+              {
+                left: "Гарнитура (наушники)",
+                right: "Персональный динамик: на конференции гости слышат только своего переводчика"
+              },
+              {
+                left: "Нагревательное устройство с актуатором",
+                right: "Не даёт температуре в отоплении и теплицах опуститься ниже заданного уровня"
+              },
+              {
+                left: "Двигатель (мотор) под управлением процессора",
+                right: "Приводит в движение бытовые приборы: стиральную машину, DVD-плеер, кондиционер"
+              },
+              {
+                left: "Зуммер (бипер)",
+                right: "Подаёт звуковой сигнал о событии (например, в микроволновке) в тихой обстановке"
+              },
+              {
+                left: "Огни и лампы под управлением процессора",
+                right: "Работают как предупредительные сигналы и считаются устройствами вывода света"
+              }
+            ];
+            const chosen = pickMany(pool, 3);
+            return {
+              type: "matching",
+              badge: "Уровень 2 • Понимание (стр. 31)",
+              prompt: "Сопоставьте каждое устройство вывода с его точной задачей из параграфа:",
+              hintRef: "Стр. 31, разделы «Громкоговоритель» и «Устройства управления».",
+              pairs: chosen,
+              choices: shuffle(chosen.map(function (p) { return p.right; }))
+            };
+          },
+
+          // Уровень 3 • Применение (сборка кода устройства по мини-карточке)
+          function () {
+            const variants = [
+              {
+                cardTitle: "СЦЕНАРИЙ №1001 • Международная конференция",
+                cardBody: "Иностранные гости в зале должны слышать только своего переводчика, не мешая соседям по ряду. Выводим звук через персональный динамик.",
+                answer: "АУДИО-ГАРНИТУРА-ЗАЛ",
+                hint: "Стр. 31, раздел «Громкоговоритель» (последний абзац о гарнитуре)."
+              },
+              {
+                cardTitle: "СЦЕНАРИЙ №1002 • Микроволновая печь на тихой кухне",
+                cardBody: "Заданное время вышло, и прибор подаёт короткий предупредительный звуковой сигнал, который отлично слышно в тихом помещении.",
+                answer: "СИГНАЛ-ЗУММЕР-КУХНЯ",
+                hint: "Стр. 31, раздел «Устройства управления» (последний абзац о зуммерах и биперах)."
+              },
+              {
+                cardTitle: "СЦЕНАРИЙ №1003 • Автоматическое поддержание тепла",
+                cardBody: "Сенсор, компьютер и исполнительный механизм работают вместе, чтобы температура в теплице не опускалась ниже заданного уровня.",
+                answer: "АКТУАТОР-НАГРЕВ-ТЕПЛИЦА",
+                hint: "Стр. 31, раздел «Устройства управления» (абзац о нагревательных устройствах)."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "input",
+              badge: "Уровень 3 • Применение (стр. 31)",
+              prompt:
+                'Разберите ситуацию и соберите 3-словный код решения (только русские буквы через дефис):' +
+                '<div class="mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 border border-slate-700 text-left font-normal">' +
+                  '<div class="text-xs font-extrabold uppercase tracking-wider text-emerald-400 mb-1">' + v.cardTitle + '</div>' +
+                  '<div class="text-sm leading-relaxed text-slate-200">' + v.cardBody + '</div>' +
+                '</div>',
+              helperAlphabet: "Формат: КЛАСС-УСТРОЙСТВО-МЕСТО | Слот 1: АУДИО / СИГНАЛ / АКТУАТОР | Слот 2: ГАРНИТУРА / ЗУММЕР / НАГРЕВ | Слот 3: ЗАЛ / КУХНЯ / ТЕПЛИЦА",
+              placeholder: "СЛОВО-СЛОВО-СЛОВО",
+              expectedAnswer: v.answer,
+              hintRef: v.hint
+            };
+          }
+        ]
+      };
+
+      // === БОНУС-МОДУЛЬ: 8 разноплановых заданий по всей главе 2 и разделу «Проверьте свои знания!» ===
+      const BONUS_MODULE = {
+        lastTaskIndex: -1,
+        tasks: [
+          // Бонус 1 (вопрос 2.01, стр. 32 — таблица ввода/вывода)
+          function () {
+            const pool = [
+              { left: "Считыватель штрих-кода", right: "Устройство ввода" },
+              { left: "Сенсорная панель", right: "Устройство ввода" },
+              { left: "Микрофон", right: "Устройство ввода" },
+              { left: "Громкоговоритель", right: "Устройство вывода" },
+              { left: "Устройство RFID", right: "Устройство ввода" },
+              { left: "Плоттер", right: "Устройство вывода" }
+            ];
+            return {
+              type: "matching",
+              badge: "Задание 2.01 • Ввод или вывод (стр. 32)",
+              prompt: "Задание из конца главы (2.01): распределите эти устройства на ввод и вывод:",
+              hintRef: "Стр. 32, задание 2.01 (а также схема на рис. 2.01, стр. 17).",
+              pairs: pickMany(pool, 4),
+              choices: ["Устройство ввода", "Устройство вывода"]
+            };
+          },
+
+          // Бонус 2 (вопрос 2.02, стр. 32 — бумажная фотография)
+          function () {
+            return {
+              type: "single",
+              badge: "Задание 2.02 • Оцифровка фото (стр. 32)",
+              prompt: "Задание из конца главы (2.02): какое устройство нужно для преобразования бумажной фотографии в цифровое изображение?",
+              hintRef: "Стр. 32, задание 2.02 и стр. 22–23, раздел «Сканер».",
+              options: shuffle([
+                { label: "Сканер", correct: true },
+                { label: "Джойстик", correct: false },
+                { label: "Сенсорный экран", correct: false },
+                { label: "Плоттер", correct: false }
+              ])
+            };
+          },
+
+          // Бонус 3 (вопрос 2.03 и «Вывод», стр. 25, 32 — MICR)
+          function () {
+            return {
+              type: "single",
+              badge: "Задание 2.03 • Магнитные чернила (стр. 32)",
+              prompt: "Задание из конца главы (2.03): для чтения каких документов чаще всего используется технология магнитных чернил MICR?",
+              hintRef: "Стр. 32, раздел «Вывод» и задание 2.03 (а также рис. 2.10 на стр. 25).",
+              options: shuffle([
+                { label: "Банковские чеки (номера банка, счёта и чека)", correct: true },
+                { label: "Товарные штрих-коды в супермаркетах", correct: false },
+                { label: "Бумажные анкеты с галочками для тестов", correct: false },
+                { label: "Страницы с обычным рукописным сочинением", correct: false }
+              ])
+            };
+          },
+
+          // Бонус 4 (вопрос 2.04, стр. 26, 28, 32 — супермаркет: штрих-код и RFID)
+          function () {
+            return {
+              type: "multi",
+              badge: "Задание 2.04 • Супермаркет (стр. 32)",
+              prompt: "Задание из конца главы (2.04): отметьте ВСЕ верные плюсы и минусы штрих-кода и RFID для супермаркета:",
+              hintRef: "Стр. 26 (штрих-код и RFID), стр. 28 (таблица 2.01) и стр. 32 (задание 2.04).",
+              options: shuffle([
+                { label: "Штрих-код автоматически обновляет учёт запасов и ускоряет смену цен", correct: true },
+                { label: "Повреждённый штрих-код не считывается, поэтому наклейка должна быть целой", correct: true },
+                { label: "Метки RFID читаются без точного наведения, но при скоплении возможны конфликты тегов", correct: true },
+                { label: "Штрих-код печатает цену товара прямо внутри чёрных полос", correct: false }
+              ])
+            };
+          },
+
+          // Бонус 5 (вопрос 2.05, стр. 30, 32 — 3D-принтер и этика)
+          function () {
+            return {
+              type: "multi",
+              badge: "Задание 2.05 • Этика 3D-печати (стр. 32)",
+              prompt: "Задание из конца главы (2.05): отметьте ДВЕ реальные этические проблемы, связанные с использованием 3D-принтера (рис. 2.14д):",
+              hintRef: "Стр. 32, задание 2.05: подумайте, какой вред обществу или правам авторов может нанести свободная печать объёмных вещей.",
+              options: shuffle([
+                { label: "Незаконное копирование чужих запатентованных изделий (нарушение авторских прав)", correct: true },
+                { label: "Возможность напечатать опасные или запрещённые предметы (например, оружие)", correct: true },
+                { label: "Необходимость иногда протирать корпус принтера от пыли", correct: false },
+                { label: "Сложность выбора любимого цвета пластика для школьного макета", correct: false }
+              ])
+            };
+          },
+
+          // Бонус 6 (итоги всей главы — связи между устройствами и технологиями)
+          function () {
+            const pool = [
+              { left: "Сенсорный экран", right: "Работает сразу и как ввод, и как вывод" },
+              { left: "Микрофон (ввод)", right: "Естественно работает в паре с динамиками и гарнитурой" },
+              { left: "Сенсор (датчик)", right: "Работает в паре с актуатором без участия человека" },
+              { left: "Плоттер", right: "Печатает векторную графику для систем CAD" },
+              { left: "Концептуальная клавиатура", right: "Программируемые ячейки меню в фаст-фуде" }
+            ];
+            const chosen = pickMany(pool, 3);
+            return {
+              type: "matching",
+              badge: "Сводка главы 2 • Пары и связи",
+              prompt: "Соберите верные связи из разных параграфов главы 2:",
+              hintRef: "Стр. 18 (клавиатуры), стр. 19 (сенсорный экран), стр. 30 (плоттер), стр. 31 (звук и актуаторы).",
+              pairs: chosen,
+              choices: shuffle(chosen.map(function (p) { return p.right; }))
+            };
+          },
+
+          // Бонус 7 (раздел «Вывод» на стр. 32)
+          function () {
+            return {
+              type: "multi",
+              badge: "Раздел «Вывод» • Главные правила (стр. 32)",
+              prompt: "Сверьтесь с разделом «Вывод» на стр. 32 и отметьте ВСЕ верные утверждения:",
+              hintRef: "Стр. 32, список «Вывод» (в верхней половине страницы).",
+              options: shuffle([
+                { label: "Устройства ручного ввода требуют участия человека, а прямой ввод — нет", correct: true },
+                { label: "Сенсоры — это устройства ввода с автоматической отправкой данных", correct: true },
+                { label: "Контроллеры изменяют физическое значение в ответ на команду компьютера", correct: true },
+                { label: "Датчик температуры правильно называть «тепловым датчиком» или «термометром»", correct: false }
+              ])
+            };
+          },
+
+          // Бонус 8 (сквозной квест по главе 2 — сборка 3-словного кода)
+          function () {
+            const variants = [
+              {
+                cardTitle: "СУПЕРЗАДАЧА А • Автоматический контур управления",
+                cardBody: "Соберите по порядку три звена автоматической программы управления: 1) кто собирает данные из среды → 2) кто принимает решение → 3) кто меняет физическое состояние.",
+                answer: "СЕНСОР-ПРОЦЕССОР-АКТУАТОР",
+                helper: "Формат: ЗВЕНО1-ЗВЕНО2-ЗВЕНО3 (только русские буквы) | Используйте слова: ПРОЦЕССОР / АКТУАТОР / СЕНСОР",
+                hint: "Стр. 21 («Сенсоры») и стр. 31 («Устройства управления», рис. 2.16)."
+              },
+              {
+                cardTitle: "СУПЕРЗАДАЧА Б • Тройка технологий прямого оптического и магнитного ввода",
+                cardBody: "Соберите код из трёх аббревиатур по порядку задач: 1) распознать текст в редактор → 2) проверить галочки в тесте → 3) считать магнитные чернила на банковском чеке.",
+                answer: "OCR-OMR-MICR",
+                helper: "Формат: КОД1-КОД2-КОД3 (только латинские буквы через дефис) | Используйте: MICR / OCR / OMR",
+                hint: "Стр. 25, раздел «OCR и OMR» и «MICR» (а также таблица 2.01 на стр. 28)."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "input",
+              badge: "Суперзадача • Итог всей главы 2",
+              prompt:
+                'Финальная проверка на знание всей главы — соберите правильную цепочку:' +
+                '<div class="mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 border border-slate-700 text-left font-normal">' +
+                  '<div class="text-xs font-extrabold uppercase tracking-wider text-indigo-400 mb-1">' + v.cardTitle + '</div>' +
+                  '<div class="text-sm leading-relaxed text-slate-200">' + v.cardBody + '</div>' +
+                '</div>',
+              helperAlphabet: v.helper,
+              placeholder: "СЛОВО-СЛОВО-СЛОВО",
+              expectedAnswer: v.answer,
+              hintRef: v.hint
+            };
+          }
+        ],
+
+        generate: function (stageIndex, stageModule) {
+          let nextIdx = Math.floor(Math.random() * this.tasks.length);
+          if (this.tasks.length > 1 && nextIdx === this.lastTaskIndex) {
+            nextIdx = (nextIdx + 1) % this.tasks.length;
+          }
+          this.lastTaskIndex = nextIdx;
+          const task = this.tasks[nextIdx]();
+          task.badge = "⚡ БОНУС (" + (nextIdx + 1) + "/8) • " + task.badge;
+          return task;
+        }
+      };
+
+      // === КОНЕЦ НЕЗАВИСИМЫХ МОДУЛЕЙ ЭТАПОВ ===
+
+      const STAGES_CONFIG = [
+        STAGE_01, STAGE_02, STAGE_03, STAGE_04, STAGE_05,
+        STAGE_06, STAGE_07, STAGE_08, STAGE_09, STAGE_10
+      ];
+
+      /***********************************************************************
+       * 2. РАСПИСАНИЕ И КОНФИГУРАЦИЯ ВРЕМЕНИ УРОКА
+       ***********************************************************************/
+      const SCHEDULE_SLOTS = [
+        { hour: 10, minute: 40, label: "10:40", mode: "60MIN", durationMin: 60, requiredLevels: 3 },
+        { hour: 11, minute: 30, label: "11:30", mode: "35MIN", durationMin: 35, requiredLevels: 2 },
+        { hour: 11, minute: 55, label: "11:55", mode: "60MIN", durationMin: 60, requiredLevels: 3 },
+        { hour: 12, minute: 20, label: "12:20", mode: "35MIN", durationMin: 35, requiredLevels: 2 }
+      ];
+
+      const MAX_PAUSE_SECONDS = 300; // 5 минут максимум на 1 паузу за урок
+      const READING_LOCK_STANDARD_SEC = 3; // Защита от прокликивания на обычных уровнях (3 с)
+      const READING_LOCK_BONUS_SEC = 5;    // Усиленная защита от прокликивания в бонус-режиме (5 с)
+
+      let currentLessonMode = "60MIN";
+      let TOTAL_LESSON_SEC = 3600;
+
+      function applyLessonModeTimings(mode) {
+        currentLessonMode = mode === "35MIN" ? "35MIN" : "60MIN";
+        let cumulative = 0;
+        for (let i = 0; i < STAGES_CONFIG.length; i++) {
+          const s = STAGES_CONFIG[i];
+          s.durationSec = currentLessonMode === "35MIN" ? s.duration35Sec : s.duration60Sec;
+          s.startOffsetSec = cumulative;
+          s.endOffsetSec = cumulative + s.durationSec;
+          cumulative += s.durationSec;
+        }
+        TOTAL_LESSON_SEC = cumulative;
+      }
+
+      function getRequiredLevelsForPass(mode) {
+        const m = mode || currentLessonMode;
+        return m === "35MIN" ? 2 : 3;
+      }
+
+      function isStagePassed(stageState, mode) {
+        return stageState.levelsCompleted >= getRequiredLevelsForPass(mode);
+      }
+
+      applyLessonModeTimings("60MIN");
+
+      /***********************************************************************
+       * 3. СОСТОЯНИЕ УЧЕНИКА (ПРОГРЕСС, ПАУЗА, ШТРАФЫ)
+       ***********************************************************************/
+      function createFreshState() {
+        return {
+          seed: Math.floor(Math.random() * 900000) + 100000,
+          bonusPoints: 0,
+          consecutiveErrors: 0,
+          pauseUsed: false,
+          isPaused: false,
+          pauseStartedAtMs: null,
+          totalPausedMs: 0,
+          stages: STAGES_CONFIG.map(function (s) {
+            return {
+              id: s.id,
+              levelsCompleted: 0,
+              passed: false,
+              bonusSolvedInStage: 0
+            };
+          })
+        };
+      }
+
+      function loadOrInitState() {
+        try {
+          const raw = sessionStorage.getItem(LESSON_META.StorageKey);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.stages) && parsed.stages.length === 10) {
+              // Если страница перезагружена во время активной паузы, корректно учитываем прошедшее время паузы
+              if (parsed.isPaused && parsed.pauseStartedAtMs) {
+                const spentMs = Math.min(MAX_PAUSE_SECONDS * 1000, Math.max(0, Date.now() - parsed.pauseStartedAtMs));
+                if (spentMs >= MAX_PAUSE_SECONDS * 1000) {
+                  parsed.totalPausedMs = (parsed.totalPausedMs || 0) + MAX_PAUSE_SECONDS * 1000;
+                  parsed.isPaused = false;
+                  parsed.pauseStartedAtMs = null;
+                }
+              }
+              return parsed;
+            }
+          }
+        } catch (err) {}
+        return createFreshState();
+      }
+
+      let appState = loadOrInitState();
+
+      function saveState() {
+        try {
+          sessionStorage.setItem(LESSON_META.StorageKey, JSON.stringify(appState));
+        } catch (err) {}
+      }
+
+      /***********************************************************************
+       * 4. УПРАВЛЕНИЕ РАСПИСАНИЕМ (ВСЕГДА СТАРТ С ЭКРАНА ОЖИДАНИЯ) И ПАУЗОЙ
+       ***********************************************************************/
+      let timeMode = "AUTO"; // "AUTO", "FORCE_LESSON", "FORCE_WAITING", "FORCE_FINAL"
+      let forcedStartTimestampMs = null;
+
+      // При запуске приложения мы фиксируем ТОЛЬКО будущий ближайший слот,
+      // чтобы никогда не открывать задания уже начавшихся в прошлом уроков.
+      let scheduledTargetSlot = null;
+      let lockedAutoSlot = null;
+
+      let activeStageIndex = -1;
+      let currentTaskData = null;
+      let selectedSingleIndex = null;
+      let selectedMultiIndices = {};
+
+      // Таймеры защиты от прокликивания и штрафов
+      let cooldownTimerId = null;
+      let cooldownRemainingSec = 0;
+      let readingLockTimerId = null;
+      let readingLockRemainingSec = 0;
+      let isEvaluatingAnswer = false;
+      let lastErrorHintText = "";
+
+      function findNearestUpcomingSlot(now) {
+        let nearestSlot = null;
+        let nearestDiffSec = null;
+
+        for (let i = 0; i < SCHEDULE_SLOTS.length; i++) {
+          const slot = SCHEDULE_SLOTS[i];
+          const candidate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), slot.hour, slot.minute, 0, 0);
+          const diffSec = Math.floor((candidate.getTime() - now.getTime()) / 1000);
+          if (diffSec > 0 && (nearestDiffSec === null || diffSec < nearestDiffSec)) {
+            nearestDiffSec = diffSec;
+            nearestSlot = {
+              hour: slot.hour,
+              minute: slot.minute,
+              label: slot.label,
+              mode: slot.mode,
+              durationMin: slot.durationMin,
+              requiredLevels: slot.requiredLevels,
+              targetTimestampMs: candidate.getTime(),
+              isTomorrow: false
+            };
+          }
+        }
+
+        if (!nearestSlot) {
+          const first = SCHEDULE_SLOTS[0];
+          const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, first.hour, first.minute, 0, 0);
+          nearestDiffSec = Math.floor((tomorrow.getTime() - now.getTime()) / 1000);
+          nearestSlot = {
+            hour: first.hour,
+            minute: first.minute,
+            label: first.label,
+            mode: first.mode,
+            durationMin: first.durationMin,
+            requiredLevels: first.requiredLevels,
+            targetTimestampMs: tomorrow.getTime(),
+            isTomorrow: true
+          };
+        }
+
+        return { slot: nearestSlot, secondsUntilStart: nearestDiffSec };
+      }
+
+      // Инициализируем целевой будущий слот при открытии страницы:
+      // приложение всегда открывается в режиме ожидания ближайшего будущего урока.
+      function lockNextUpcomingSlotOnStartup() {
+        const up = findNearestUpcomingSlot(new Date());
+        scheduledTargetSlot = up.slot;
+        lockedAutoSlot = null;
+      }
+
+      lockNextUpcomingSlotOnStartup();
+
+      // Подсчёт суммарного времени, проведённого на паузе (в миллисекундах)
+      function getEffectivePausedMs(nowMs) {
+        let total = appState.totalPausedMs || 0;
+        if (appState.isPaused && appState.pauseStartedAtMs) {
+          const currentPauseElapsed = Math.max(0, nowMs - appState.pauseStartedAtMs);
+          total += Math.min(MAX_PAUSE_SECONDS * 1000, currentPauseElapsed);
+        }
+        return total;
+      }
+
+      function startStudentPause() {
+        if (appState.pauseUsed || appState.isPaused) return;
+        appState.pauseUsed = true;
+        appState.isPaused = true;
+        appState.pauseStartedAtMs = Date.now();
+        saveState();
+        tickMainLoop();
+      }
+
+      function resumeFromStudentPause() {
+        if (!appState.isPaused) return;
+        const nowMs = Date.now();
+        const spentMs = Math.min(
+          MAX_PAUSE_SECONDS * 1000,
+          Math.max(0, nowMs - (appState.pauseStartedAtMs || nowMs))
+        );
+        appState.totalPausedMs = (appState.totalPausedMs || 0) + spentMs;
+        appState.isPaused = false;
+        appState.pauseStartedAtMs = null;
+        saveState();
+        tickMainLoop();
+      }
+
+      function computeLessonStatus() {
+        const now = new Date();
+        const nowMs = now.getTime();
+
+        // Проверяем, не истекли ли 5 минут паузы
+        if (appState.isPaused && appState.pauseStartedAtMs) {
+          const pauseElapsedSec = Math.floor((nowMs - appState.pauseStartedAtMs) / 1000);
+          if (pauseElapsedSec >= MAX_PAUSE_SECONDS) {
+            resumeFromStudentPause();
+          }
+        }
+
+        if (timeMode === "FORCE_WAITING") {
+          const up = findNearestUpcomingSlot(now);
+          return { state: "WAITING", nextSlot: up.slot, secondsUntilStart: up.secondsUntilStart, now: now };
+        }
+
+        if (timeMode === "FORCE_FINAL") {
+          return { state: "FINISHED", now: now };
+        }
+
+        const pausedMs = getEffectivePausedMs(nowMs);
+
+        if (timeMode === "FORCE_LESSON" && forcedStartTimestampMs !== null) {
+          const elapsedSec = Math.floor((nowMs - forcedStartTimestampMs - pausedMs) / 1000);
+          if (elapsedSec >= TOTAL_LESSON_SEC) {
+            return { state: "FINISHED", now: now };
+          }
+          return {
+            state: "ACTIVE",
+            elapsedSec: Math.max(0, elapsedSec),
+            now: now
+          };
+        }
+
+        // Режим AUTO: проверяем, наступило ли время запланированного при старте слота
+        if (!lockedAutoSlot && scheduledTargetSlot && nowMs >= scheduledTargetSlot.targetTimestampMs) {
+          lockedAutoSlot = {
+            label: scheduledTargetSlot.label,
+            mode: scheduledTargetSlot.mode,
+            durationMin: scheduledTargetSlot.durationMin,
+            startMs: scheduledTargetSlot.targetTimestampMs
+          };
+          applyLessonModeTimings(lockedAutoSlot.mode);
+        }
+
+        if (lockedAutoSlot) {
+          applyLessonModeTimings(lockedAutoSlot.mode);
+          const elapsedSec = Math.floor((nowMs - lockedAutoSlot.startMs - pausedMs) / 1000);
+          if (elapsedSec >= 0 && elapsedSec < TOTAL_LESSON_SEC) {
+            return { state: "ACTIVE", elapsedSec: elapsedSec, now: now };
+          } else if (elapsedSec >= TOTAL_LESSON_SEC) {
+            return { state: "FINISHED", now: now };
+          }
+        }
+
+        // До наступления целевого слота всегда показываем экран ожидания
+        if (!scheduledTargetSlot || scheduledTargetSlot.targetTimestampMs <= nowMs) {
+          scheduledTargetSlot = findNearestUpcomingSlot(now).slot;
+        }
+        const secondsUntil = Math.max(0, Math.floor((scheduledTargetSlot.targetTimestampMs - nowMs) / 1000));
+
+        return {
+          state: "WAITING",
+          nextSlot: scheduledTargetSlot,
+          secondsUntilStart: secondsUntil,
+          now: now
+        };
+      }
+
+      function formatHMS(totalSeconds) {
+        const sec = Math.max(0, Math.floor(totalSeconds));
+        const h = Math.floor(sec / 3600);
+        const m = Math.floor((sec % 3600) / 60);
+        const s = sec % 60;
+        return [h, m, s].map(function (v) { return String(v).padStart(2, "0"); }).join(":");
+      }
+
+      function formatMS(totalSeconds) {
+        const sec = Math.max(0, Math.floor(totalSeconds));
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return [m, s].map(function (v) { return String(v).padStart(2, "0"); }).join(":");
+      }
+
+      /***********************************************************************
+       * 5. ЗАГРУЗКА ЗАДАНИЙ, ЗАЩИТА ОТ ПРОКЛИКИВАНИЯ И ОТРИСОВКА РАБОЧЕЙ ЗОНЫ
+       ***********************************************************************/
+      function clearTaskTimers() {
+        if (cooldownTimerId) {
+          clearInterval(cooldownTimerId);
+          cooldownTimerId = null;
+        }
+        cooldownRemainingSec = 0;
+
+        if (readingLockTimerId) {
+          clearInterval(readingLockTimerId);
+          readingLockTimerId = null;
+        }
+        readingLockRemainingSec = 0;
+        isEvaluatingAnswer = false;
+      }
+
+      function startReadingLock(seconds) {
+        if (readingLockTimerId) {
+          clearInterval(readingLockTimerId);
+        }
+        readingLockRemainingSec = seconds;
+        updateSubmitButtonLockState();
+
+        readingLockTimerId = setInterval(function () {
+          // Если урок поставлен на паузу, таймер чтения тоже ждёт
+          if (appState.isPaused) return;
+
+          readingLockRemainingSec -= 1;
+          if (readingLockRemainingSec <= 0) {
+            readingLockRemainingSec = 0;
+            clearInterval(readingLockTimerId);
+            readingLockTimerId = null;
+          }
+          updateSubmitButtonLockState();
+        }, 1000);
+      }
+
+      function updateSubmitButtonLockState() {
+        const submitBtn = document.getElementById("submitTaskBtn");
+        if (!submitBtn) return;
+
+        if (readingLockRemainingSec > 0) {
+          submitBtn.disabled = true;
+          submitBtn.className = "px-6 py-3 rounded-xl bg-slate-300 text-slate-600 font-extrabold text-sm cursor-not-allowed transition";
+          submitBtn.textContent = "⏳ Внимательно прочитайте задание (" + readingLockRemainingSec + " с)...";
+        } else {
+          submitBtn.disabled = false;
+          submitBtn.className = "px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm shadow-sm transition cursor-pointer";
+          submitBtn.textContent = "Проверить ответ →";
+        }
+      }
+
+      function loadCurrentStageTask() {
+        clearTaskTimers();
+        selectedSingleIndex = null;
+        selectedMultiIndices = {};
+
+        if (activeStageIndex < 0 || activeStageIndex >= STAGES_CONFIG.length) return;
+        const stageModule = STAGES_CONFIG[activeStageIndex];
+        const stState = appState.stages[activeStageIndex];
+
+        const isBonus = stState.levelsCompleted >= 3;
+        if (!isBonus) {
+          const levelGenerator = stageModule.levels[stState.levelsCompleted];
+          currentTaskData = levelGenerator();
+        } else {
+          currentTaskData = BONUS_MODULE.generate(activeStageIndex, stageModule);
+        }
+
+        renderWorkspace();
+        startReadingLock(isBonus ? READING_LOCK_BONUS_SEC : READING_LOCK_STANDARD_SEC);
+      }
+
+      function updateHeaderAndStepper(stageIdx, stageRemainingSec) {
+        const stageCfg = STAGES_CONFIG[stageIdx];
+        const stState = appState.stages[stageIdx];
+        const reqLevels = getRequiredLevelsForPass();
+        const passed = isStagePassed(stState);
+        stState.passed = passed;
+
+        document.getElementById("headerStageBadge").textContent = "Этап " + stageCfg.id + " из 10";
+        document.getElementById("headerStageTitle").textContent = stageCfg.title;
+        document.getElementById("headerStageRef").textContent =
+          stageCfg.ref + " • Версия " + (currentLessonMode === "60MIN" ? "60 мин" : "35 мин");
+
+        const subtitleEl = document.getElementById("headerStageSubtitle");
+        if (reqLevels === 3) {
+          subtitleEl.textContent = "Версия 60 мин: 1. Знание → 2. Понимание → 3. Применение (ЗАЧЁТ +1 балл)";
+        } else {
+          subtitleEl.textContent = "Версия 35 мин: 1. Знание → 2. Понимание (ЗАЧЁТ +1 балл) → 3. Применение";
+        }
+
+        // Кружки 1..10
+        const dotsContainer = document.getElementById("stageDotsContainer");
+        dotsContainer.innerHTML = STAGES_CONFIG.map(function (s, idx) {
+          const st = appState.stages[idx];
+          const ok = isStagePassed(st);
+          let cls = "bg-slate-200 text-slate-600 border-slate-300";
+          if (ok && idx === stageIdx) {
+            cls = "bg-emerald-600 text-white border-emerald-700 ring-2 ring-blue-400";
+          } else if (ok) {
+            cls = "bg-emerald-500 text-white border-emerald-600";
+          } else if (idx === stageIdx) {
+            cls = "bg-blue-600 text-white border-blue-700 ring-2 ring-blue-200";
+          } else if (idx < stageIdx) {
+            cls = "bg-rose-100 text-rose-700 border-rose-300";
+          }
+          return '<div class="w-6 h-6 rounded-full border text-[11px] font-extrabold flex items-center justify-center ' + cls + '" title="Этап ' + s.id + ': ' + s.title + '">' + s.id + '</div>';
+        }).join("");
+
+        // Счётчик основных и бонусных баллов
+        const totalEarned = appState.stages.filter(function (s) { return isStagePassed(s); }).length;
+        document.getElementById("headerTotalScore").textContent = totalEarned + " / 10";
+        document.getElementById("headerBonusScore").textContent = "+" + appState.bonusPoints;
+
+        // Флаг усвоения этапа
+        const flagBox = document.getElementById("headerMasteryFlag");
+        const flagIcon = document.getElementById("headerMasteryIcon");
+        const flagText = document.getElementById("headerMasteryText");
+
+        if (passed) {
+          flagBox.className = "px-3.5 py-2 rounded-xl border-2 text-xs font-extrabold tracking-wide uppercase flex items-center gap-2 bg-emerald-100 border-emerald-600 text-emerald-800 shadow-sm";
+          flagIcon.className = "w-2.5 h-2.5 rounded-full bg-emerald-600";
+          flagText.textContent = "УСВОЕНИЕ: ДОСТАТОЧНО (+1 БАЛЛ)";
+        } else {
+          flagBox.className = "px-3.5 py-2 rounded-xl border text-xs font-extrabold tracking-wide uppercase flex items-center gap-2 bg-rose-50 border-rose-300 text-rose-800";
+          flagIcon.className = "w-2.5 h-2.5 rounded-full bg-rose-500";
+          flagText.textContent = "УСВОЕНИЕ: НЕДОСТАТОЧНО (0 БАЛЛОВ • ШАГОВ: " + stState.levelsCompleted + " ИЗ " + reqLevels + ")";
+        }
+
+        // Кнопка однократной паузы
+        const pauseBtn = document.getElementById("btnStudentPause");
+        if (pauseBtn) {
+          if (appState.pauseUsed) {
+            pauseBtn.disabled = true;
+            pauseBtn.className = "px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-100 text-slate-400 text-xs font-bold cursor-not-allowed flex items-center gap-1.5";
+            pauseBtn.innerHTML = "<span>⏸ Пауза использована</span>";
+          } else {
+            pauseBtn.disabled = false;
+            pauseBtn.className = "px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-extrabold transition cursor-pointer flex items-center gap-1.5";
+            pauseBtn.innerHTML = "<span>⏸ Пауза (1 раз • до 5 мин)</span>";
+          }
+        }
+
+        // Таймер этапа
+        const timerBox = document.getElementById("headerTimerBox");
+        const timerText = document.getElementById("headerStageTimer");
+        timerText.textContent = formatMS(stageRemainingSec);
+
+        timerBox.classList.remove("timer-warn", "timer-danger");
+        if (stageRemainingSec <= 15) {
+          timerBox.classList.add("timer-danger");
+        } else if (stageRemainingSec <= 30) {
+          timerBox.classList.add("timer-warn");
+        }
+
+        // Степпер уровней внутри этапа
+        const stepper = document.getElementById("levelStepper");
+        const stepsMeta = [
+          { idx: 0, label: "1. Знание", sub: "Базовые определения" },
+          {
+            idx: 1,
+            label: "2. Понимание",
+            sub: reqLevels === 2 ? "🎯 Даёт ЗАЧЁТ этапа (+1 балл)" : "Анализ связей и примеров"
+          },
+          {
+            idx: 2,
+            label: "3. Применение",
+            sub: reqLevels === 3 ? "🎯 Даёт ЗАЧЁТ этапа (+1 балл)" : "Практический кейс"
+          },
+          { idx: 3, label: "⚡ Бонус-тренажёр", sub: "Задания с защитой от кликов" }
+        ];
+
+        stepper.innerHTML = stepsMeta.map(function (m) {
+          const done = stState.levelsCompleted > m.idx;
+          const active = stState.levelsCompleted === m.idx;
+          let boxCls = "border-slate-200 bg-slate-100 text-slate-400";
+          let badge = "🔒";
+
+          if (done) {
+            boxCls = "border-emerald-300 bg-emerald-50 text-emerald-900";
+            badge = "✅";
+          } else if (active) {
+            boxCls = m.idx === 3
+              ? "border-indigo-400 bg-indigo-50 text-indigo-950 ring-2 ring-indigo-100"
+              : "border-blue-500 bg-blue-50 text-slate-900 ring-2 ring-blue-100";
+            badge = m.idx === 3 ? "⚡" : "▶";
+          }
+
+          return (
+            '<div class="rounded-xl border px-3.5 py-2.5 flex items-center justify-between ' + boxCls + '">' +
+              '<div>' +
+                '<div class="text-xs font-extrabold">' + m.label + '</div>' +
+                '<div class="text-[11px] opacity-85">' + m.sub + '</div>' +
+              '</div>' +
+              '<span class="text-base font-bold">' + badge + '</span>' +
+            '</div>'
+          );
+        }).join("");
+      }
+
+      function renderWorkspace() {
+        const workspace = document.getElementById("taskWorkspace");
+        if (!workspace || !currentTaskData || activeStageIndex < 0) return;
+
+        const stState = appState.stages[activeStageIndex];
+        const reqLevels = getRequiredLevelsForPass();
+        const isBonusMode = stState.levelsCompleted >= 3;
+
+        // Если активна штрафная пауза после ошибки
+        if (cooldownRemainingSec > 0) {
+          workspace.innerHTML =
+            '<div class="my-auto py-8 text-center max-w-2xl mx-auto">' +
+              '<div class="w-14 h-14 rounded-2xl bg-rose-100 border border-rose-300 text-rose-700 flex items-center justify-center text-2xl font-black mx-auto mb-4">!</div>' +
+              '<h3 class="text-xl font-black text-slate-900 mb-2">Ответ неверный — сверьтесь с учебником</h3>' +
+              '<p class="text-sm text-slate-600 mb-5">' +
+                'Защита от угадывания: при повторных ошибках время паузы увеличивается (сейчас ошибок подряд: <b>' + appState.consecutiveErrors + '</b>), а вариант задания заменяется.' +
+              '</p>' +
+              '<div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 text-left text-sm text-amber-950 mb-6">' +
+                '<div class="font-extrabold uppercase text-xs text-amber-800 mb-1">📖 Подсказка по учебнику:</div>' +
+                '<div>' + lastErrorHintText + '</div>' +
+              '</div>' +
+              '<div class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 text-white font-mono-code text-sm font-bold">' +
+                '<span>Новое задание откроется через:</span>' +
+                '<span id="cooldownSecSpan" class="text-amber-400 text-lg">' + cooldownRemainingSec + ' с</span>' +
+              '</div>' +
+            '</div>';
+          return;
+        }
+
+        let statusBanner = "";
+        if (isBonusMode) {
+          statusBanner =
+            '<div class="mb-4 px-4 py-2.5 rounded-xl bg-indigo-50 border border-indigo-200 flex flex-wrap items-center justify-between gap-2 text-xs text-indigo-950">' +
+              '<span class="font-extrabold">✅ Все 3 основных уровня этапа пройдены! Вы работаете в режиме бонус-тренажёра (включена 5-секундная защита от прокликивания).</span>' +
+              '<span class="font-mono-code font-bold bg-indigo-600 text-white px-2.5 py-0.5 rounded-lg">Решено бонусов на этапе: +' + stState.bonusSolvedInStage + '</span>' +
+            '</div>';
+        } else {
+          const isTargetStepNow = (stState.levelsCompleted + 1) === reqLevels;
+          if (isTargetStepNow) {
+            statusBanner =
+              '<div class="mb-4 px-4 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800">' +
+                '🎯 Успешное выполнение этого задания (' + reqLevels + '-й уровень из 3) переключит флаг этапа на ДОСТАТОЧНО (+1 балл)!' +
+              '</div>';
+          }
+        }
+
+        let bodyHtml = "";
+
+        if (currentTaskData.type === "single") {
+          bodyHtml =
+            '<div class="flex flex-col gap-2.5 my-4" id="optionsListContainer">' +
+              currentTaskData.options.map(function (opt, idx) {
+                const isSel = selectedSingleIndex === idx;
+                return (
+                  '<button type="button" data-single-idx="' + idx + '" class="option-card ' + (isSel ? "selected" : "") + '">' +
+                    '<span class="option-indicator">✓</span>' +
+                    '<span class="font-medium">' + opt.label + '</span>' +
+                  '</button>'
+                );
+              }).join("") +
+            '</div>';
+        } else if (currentTaskData.type === "multi") {
+          bodyHtml =
+            '<div class="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded-lg px-3 py-1.5 inline-block mb-2">' +
+              'Отметьте все подходящие варианты (несколько ответов) и нажмите «Проверить ответ»' +
+            '</div>' +
+            '<div class="flex flex-col gap-2.5 my-3" id="optionsListContainer">' +
+              currentTaskData.options.map(function (opt, idx) {
+                const isSel = !!selectedMultiIndices[idx];
+                return (
+                  '<button type="button" data-multi-idx="' + idx + '" class="option-card ' + (isSel ? "selected" : "") + '">' +
+                    '<span class="option-indicator">✓</span>' +
+                    '<span class="font-medium">' + opt.label + '</span>' +
+                  '</button>'
+                );
+              }).join("") +
+            '</div>';
+        } else if (currentTaskData.type === "matching") {
+          bodyHtml =
+            '<div class="flex flex-col gap-3 my-4" id="matchingListContainer">' +
+              currentTaskData.pairs.map(function (pair, pIdx) {
+                const optionsHtml =
+                  '<option value="">— Выберите соответствие —</option>' +
+                  currentTaskData.choices.map(function (ch) {
+                    return '<option value="' + ch.replace(/"/g, "&quot;") + '">' + ch + '</option>';
+                  }).join("");
+                return (
+                  '<div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">' +
+                    '<div class="md:col-span-7 text-sm font-semibold text-slate-800">' + pair.left + '</div>' +
+                    '<div class="md:col-span-5">' +
+                      '<select data-pair-idx="' + pIdx + '" class="pair-select">' + optionsHtml + '</select>' +
+                    '</div>' +
+                  '</div>'
+                );
+              }).join("") +
+            '</div>';
+        } else if (currentTaskData.type === "input") {
+          bodyHtml =
+            '<div class="my-4 max-w-xl">' +
+              (currentTaskData.helperAlphabet
+                ? '<div class="font-mono-code text-xs bg-slate-100 border border-slate-300 rounded-xl p-3 mb-3 text-slate-700 font-bold tracking-wider">' + currentTaskData.helperAlphabet + '</div>'
+                : "") +
+              '<input type="text" id="taskTextInput" class="code-input font-mono-code uppercase" autocomplete="off" placeholder="' + (currentTaskData.placeholder || "Введите ответ...") + '" />' +
+            '</div>';
+        }
+
+        workspace.innerHTML =
+          '<div>' +
+            statusBanner +
+            '<div class="flex items-center justify-between gap-2 mb-2">' +
+              '<span class="text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 border border-slate-200">' +
+                currentTaskData.badge +
+              '</span>' +
+            '</div>' +
+            '<h3 class="text-lg md:text-xl font-extrabold text-slate-900 leading-snug mb-2">' +
+              currentTaskData.prompt +
+            '</h3>' +
+            bodyHtml +
+          '</div>' +
+          '<div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 mt-4">' +
+            '<div id="validationWarning" class="text-xs font-bold text-rose-600"></div>' +
+            '<button type="button" id="submitTaskBtn" class="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm shadow-sm transition cursor-pointer">' +
+              'Проверить ответ →' +
+            '</button>' +
+          '</div>';
+
+        updateSubmitButtonLockState();
+        attachWorkspaceEvents();
+      }
+
+      function attachWorkspaceEvents() {
+        const workspace = document.getElementById("taskWorkspace");
+        if (!workspace || !currentTaskData) return;
+
+        // Одиночный выбор (переключаем классы без полной перерисовки DOM, чтобы не сбивать фокус)
+        const singleBtns = workspace.querySelectorAll("button[data-single-idx]");
+        for (let i = 0; i < singleBtns.length; i++) {
+          singleBtns[i].addEventListener("click", function () {
+            const idx = parseInt(this.getAttribute("data-single-idx"), 10);
+            selectedSingleIndex = idx;
+            for (let j = 0; j < singleBtns.length; j++) {
+              singleBtns[j].classList.toggle("selected", j === idx);
+            }
+          });
+        }
+
+        // Множественный выбор
+        const multiBtns = workspace.querySelectorAll("button[data-multi-idx]");
+        for (let i = 0; i < multiBtns.length; i++) {
+          multiBtns[i].addEventListener("click", function () {
+            const idx = parseInt(this.getAttribute("data-multi-idx"), 10);
+            selectedMultiIndices[idx] = !selectedMultiIndices[idx];
+            this.classList.toggle("selected", !!selectedMultiIndices[idx]);
+          });
+        }
+
+        // Поле ввода по Enter
+        const textInput = document.getElementById("taskTextInput");
+        if (textInput) {
+          textInput.focus();
+          textInput.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              evaluateCurrentAnswer();
+            }
+          });
+        }
+
+        const submitBtn = document.getElementById("submitTaskBtn");
+        if (submitBtn) {
+          submitBtn.addEventListener("click", evaluateCurrentAnswer);
+        }
+      }
+
+      function evaluateCurrentAnswer() {
+        if (!currentTaskData || activeStageIndex < 0) return;
+        if (readingLockRemainingSec > 0 || cooldownRemainingSec > 0 || isEvaluatingAnswer || appState.isPaused) {
+          return;
+        }
+
+        const warnEl = document.getElementById("validationWarning");
+        let isCorrect = false;
+
+        if (currentTaskData.type === "single") {
+          if (selectedSingleIndex === null) {
+            if (warnEl) warnEl.textContent = "Пожалуйста, выберите один из вариантов ответа.";
+            return;
+          }
+          isCorrect = !!currentTaskData.options[selectedSingleIndex].correct;
+        } else if (currentTaskData.type === "multi") {
+          const anyChosen = Object.keys(selectedMultiIndices).some(function (k) { return selectedMultiIndices[k]; });
+          if (!anyChosen) {
+            if (warnEl) warnEl.textContent = "Отметьте хотя бы один вариант.";
+            return;
+          }
+          isCorrect = currentTaskData.options.every(function (opt, idx) {
+            const chosen = !!selectedMultiIndices[idx];
+            return chosen === !!opt.correct;
+          });
+        } else if (currentTaskData.type === "matching") {
+          const selects = document.querySelectorAll("#matchingListContainer select[data-pair-idx]");
+          for (let i = 0; i < selects.length; i++) {
+            if (!selects[i].value) {
+              if (warnEl) warnEl.textContent = "Выберите значения во всех выпадающих списках.";
+              return;
+            }
+          }
+          isCorrect = true;
+          for (let i = 0; i < selects.length; i++) {
+            const pIdx = parseInt(selects[i].getAttribute("data-pair-idx"), 10);
+            if (selects[i].value !== currentTaskData.pairs[pIdx].right) {
+              isCorrect = false;
+              break;
+            }
+          }
+        } else if (currentTaskData.type === "input") {
+          const inp = document.getElementById("taskTextInput");
+          const val = inp ? inp.value.trim().toUpperCase() : "";
+          if (!val) {
+            if (warnEl) warnEl.textContent = "Введите ответ в текстовое поле.";
+            return;
+          }
+          isCorrect = val === String(currentTaskData.expectedAnswer).trim().toUpperCase();
+        }
+
+        isEvaluatingAnswer = true;
+
+        if (isCorrect) {
+          appState.consecutiveErrors = 0;
+          const stState = appState.stages[activeStageIndex];
+          if (stState.levelsCompleted < 3) {
+            stState.levelsCompleted += 1;
+          } else {
+            stState.bonusSolvedInStage += 1;
+            appState.bonusPoints += 1;
+          }
+          stState.passed = isStagePassed(stState);
+          saveState();
+          loadCurrentStageTask();
+        } else {
+          // Прогрессивный штраф за ошибки подряд (5 с -> 10 с -> 15 с)
+          appState.consecutiveErrors = (appState.consecutiveErrors || 0) + 1;
+          saveState();
+
+          const penaltySec = Math.min(15, 5 * appState.consecutiveErrors);
+          lastErrorHintText = currentTaskData.hintRef || "Проверьте определения в соответствующем параграфе учебника.";
+          cooldownRemainingSec = penaltySec;
+          renderWorkspace();
+
+          cooldownTimerId = setInterval(function () {
+            if (appState.isPaused) return;
+            cooldownRemainingSec -= 1;
+            const span = document.getElementById("cooldownSecSpan");
+            if (span && cooldownRemainingSec > 0) {
+              span.textContent = cooldownRemainingSec + " с";
+            }
+            if (cooldownRemainingSec <= 0) {
+              clearTaskTimers();
+              loadCurrentStageTask();
+            }
+          }, 1000);
+        }
+      }
+
+      function renderFinalScreen() {
+        const totalScore = appState.stages.filter(function (s) { return isStagePassed(s); }).length;
+        const totalLevels = appState.stages.reduce(function (acc, s) { return acc + s.levelsCompleted; }, 0);
+        const reqLevels = getRequiredLevelsForPass();
+
+        const finalScreenEl = document.getElementById("finalScreen");
+        const card = document.getElementById("finalCard");
+        const badge = document.getElementById("finalStatusBadge");
+        const giantScore = document.getElementById("finalGiantScore");
+
+        badge.textContent =
+          "УРОК ЗАВЕРШЁН (" +
+          (currentLessonMode === "60MIN"
+            ? "ВЕРСИЯ 60 МИН • ЗАЧЁТ ЗА 3 УРОВНЯ"
+            : "ВЕРСИЯ 35 МИН • ЗАЧЁТ ЗА 2 УРОВНЯ") +
+          ")";
+        giantScore.textContent = totalScore + " / 10";
+        document.getElementById("finalLevelsCount").textContent = totalLevels + " / 30";
+        document.getElementById("finalBonusCount").textContent = "+" + appState.bonusPoints;
+
+        if (totalScore >= 8) {
+          finalScreenEl.className = "flex-1 flex flex-col items-center justify-center p-6 min-h-screen bg-emerald-100";
+          card.className = "max-w-5xl w-full rounded-3xl border-4 border-emerald-500 p-8 md:p-12 text-center shadow-xl bg-white";
+          badge.className = "inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-widest mb-2 bg-emerald-100 text-emerald-800 border border-emerald-300";
+          giantScore.className = "giant-score font-mono-code font-black my-4 text-emerald-600";
+        } else if (totalScore >= 5) {
+          finalScreenEl.className = "flex-1 flex flex-col items-center justify-center p-6 min-h-screen bg-amber-100";
+          card.className = "max-w-5xl w-full rounded-3xl border-4 border-amber-500 p-8 md:p-12 text-center shadow-xl bg-white";
+          badge.className = "inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-widest mb-2 bg-amber-100 text-amber-900 border border-amber-300";
+          giantScore.className = "giant-score font-mono-code font-black my-4 text-amber-600";
+        } else {
+          finalScreenEl.className = "flex-1 flex flex-col items-center justify-center p-6 min-h-screen bg-rose-100";
+          card.className = "max-w-5xl w-full rounded-3xl border-4 border-rose-500 p-8 md:p-12 text-center shadow-xl bg-white";
+          badge.className = "inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-widest mb-2 bg-rose-100 text-rose-900 border border-rose-300";
+          giantScore.className = "giant-score font-mono-code font-black my-4 text-rose-600";
+        }
+
+        const breakdownEl = document.getElementById("finalStageBreakdown");
+        breakdownEl.innerHTML = STAGES_CONFIG.map(function (cfg, idx) {
+          const st = appState.stages[idx];
+          const ok = isStagePassed(st);
+          return (
+            '<div class="p-3 rounded-xl border ' + (ok ? "bg-emerald-50 border-emerald-300 text-emerald-950" : "bg-slate-50 border-slate-200 text-slate-500") + '">' +
+              '<div class="flex items-center justify-between text-xs font-extrabold mb-0.5">' +
+                '<span>Этап ' + cfg.id + '</span>' +
+                '<span class="font-mono-code px-1.5 py-0.5 rounded ' + (ok ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-700") + '">' + (ok ? "+1 балл" : "0") + '</span>' +
+              '</div>' +
+              '<div class="text-[11px] font-bold truncate">' + cfg.shortName + '</div>' +
+              '<div class="text-[10px] opacity-80 mt-0.5">Шагов: ' + st.levelsCompleted + '/3 (нужно ' + reqLevels + ')' + (st.bonusSolvedInStage > 0 ? " • Бонус +" + st.bonusSolvedInStage : "") + '</div>' +
+            '</div>'
+          );
+        }).join("");
+      }
+
+      /***********************************************************************
+       * 6. ГЛАВНЫЙ ЦИКЛ СИНХРОНИЗАЦИИ И ИНИЦИАЛИЗАЦИЯ
+       ***********************************************************************/
+      function applyStaticMetaLabels() {
+        document.title = LESSON_META.chapterTitle;
+        document.getElementById("courseMetaBadge").textContent = LESSON_META.courseBadge;
+        document.getElementById("waitingChapterTitle").textContent = LESSON_META.chapterTitle;
+        document.getElementById("waitingChapterSubtitle").innerHTML = LESSON_META.chapterSubtitle;
+        document.getElementById("finalChapterTitle").textContent = LESSON_META.chapterTitle;
+      }
+
+      function tickMainLoop() {
+        const waitingScreenEl = document.getElementById("waitingScreen");
+        const lessonScreenEl = document.getElementById("lessonScreen");
+        const finalScreenEl = document.getElementById("finalScreen");
+        const pauseOverlayEl = document.getElementById("pauseOverlay");
+
+        const status = computeLessonStatus();
+        const nowTimeStr = status.now.toLocaleTimeString("ru-RU", { hour12: false });
+
+        if (status.state === "WAITING") {
+          waitingScreenEl.classList.remove("hidden");
+          lessonScreenEl.classList.add("hidden");
+          finalScreenEl.classList.add("hidden");
+          pauseOverlayEl.classList.add("hidden");
+
+          const ns = status.nextSlot;
+          document.getElementById("systemClockDisplay").textContent = nowTimeStr;
+          document.getElementById("waitingCountdown").textContent = formatHMS(status.secondsUntilStart);
+          document.getElementById("waitingTargetSlotLabel").textContent =
+            "ДО БЛИЖАЙШЕГО АВТОМАТИЧЕСКОГО СТАРТА УРОКА В " + ns.label + " ОСТАЛОСЬ:";
+          document.getElementById("waitingNearestStartInfo").textContent =
+            ns.label + " (версия " + ns.durationMin + " минут" + (ns.isTomorrow ? ", завтра" : "") + ")";
+          document.getElementById("waitingBadgeModeText").textContent =
+            "БЛИЖАЙШИЙ УРОК: " + ns.label + " (" + ns.durationMin + " МИН)";
+
+          const ruleEl = document.getElementById("waitingPassRuleDesc");
+          if (ns.mode === "60MIN") {
+            ruleEl.innerHTML =
+              'В версии на <b>60 минут (' + ns.label + ')</b> для зачёта этапа необходимо пройти <b>все 3 уровня</b> («Знание» → «Понимание» → «Применение»), чтобы флаг стал <b class="text-emerald-700">ДОСТАТОЧНЫМ (+1 балл)</b>.';
+          } else {
+            ruleEl.innerHTML =
+              'В версии на <b>35 минут (' + ns.label + ')</b> для зачёта этапа достаточно пройти <b>2 уровня из 3</b> («Знание» → «Понимание»), чтобы флаг стал <b class="text-emerald-700">ДОСТАТОЧНЫМ (+1 балл)</b>.';
+          }
+
+          activeStageIndex = -1;
+          return;
+        }
+
+        if (status.state === "FINISHED") {
+          waitingScreenEl.classList.add("hidden");
+          lessonScreenEl.classList.add("hidden");
+          pauseOverlayEl.classList.add("hidden");
+          finalScreenEl.classList.remove("hidden");
+          clearTaskTimers();
+          renderFinalScreen();
+          activeStageIndex = -1;
+          return;
+        }
+
+        // ACTIVE
+        waitingScreenEl.classList.add("hidden");
+        finalScreenEl.classList.add("hidden");
+        lessonScreenEl.classList.remove("hidden");
+
+        // Отображение оверлея паузы, если ученик поставил урок на паузу
+        if (appState.isPaused && appState.pauseStartedAtMs) {
+          pauseOverlayEl.classList.remove("hidden");
+          const pauseElapsedSec = Math.floor((Date.now() - appState.pauseStartedAtMs) / 1000);
+          const pauseRemainingSec = Math.max(0, MAX_PAUSE_SECONDS - pauseElapsedSec);
+          document.getElementById("pauseCountdownDisplay").textContent = formatMS(pauseRemainingSec);
+        } else {
+          pauseOverlayEl.classList.add("hidden");
+        }
+
+        const elapsed = status.elapsedSec;
+        let foundStageIdx = -1;
+        for (let i = 0; i < STAGES_CONFIG.length; i++) {
+          if (elapsed >= STAGES_CONFIG[i].startOffsetSec && elapsed < STAGES_CONFIG[i].endOffsetSec) {
+            foundStageIdx = i;
+            break;
+          }
+        }
+        if (foundStageIdx === -1) {
+          foundStageIdx = STAGES_CONFIG.length - 1;
+        }
+
+        const stageCfg = STAGES_CONFIG[foundStageIdx];
+        const stageRemainingSec = stageCfg.endOffsetSec - elapsed;
+
+        if (foundStageIdx !== activeStageIndex) {
+          activeStageIndex = foundStageIdx;
+          loadCurrentStageTask();
+        }
+
+        updateHeaderAndStepper(activeStageIndex, stageRemainingSec);
+      }
+
+      function initControls() {
+        const panel = document.getElementById("teacherPanel");
+        const waitingBadge = document.getElementById("secretTeacherBadge");
+        const headerBadge = document.getElementById("headerStageBadge");
+        let clickCount = 0;
+        let clickTimer = null;
+
+        function handleSecretClick() {
+          clickCount += 1;
+          if (clickTimer) clearTimeout(clickTimer);
+          if (clickCount >= 5) {
+            panel.classList.toggle("hidden");
+            clickCount = 0;
+          } else {
+            clickTimer = setTimeout(function () {
+              clickCount = 0;
+            }, 1800);
+          }
+        }
+
+        if (waitingBadge) waitingBadge.addEventListener("click", handleSecretClick);
+        if (headerBadge) headerBadge.addEventListener("click", handleSecretClick);
+
+        window.addEventListener("keydown", function (e) {
+          if (e.altKey && (e.key === "s" || e.key === "S" || e.key === "ы" || e.key === "Ы")) {
+            e.preventDefault();
+            panel.classList.toggle("hidden");
+          }
+        });
+
+        // Кнопки паузы ученика
+        const pauseBtn = document.getElementById("btnStudentPause");
+        if (pauseBtn) {
+          pauseBtn.addEventListener("click", startStudentPause);
+        }
+        const resumeBtn = document.getElementById("btnResumeFromPause");
+        if (resumeBtn) {
+          resumeBtn.addEventListener("click", resumeFromStudentPause);
+        }
+
+        // Кнопки панели учителя
+        document.getElementById("closeTeacherPanelBtn").addEventListener("click", function () {
+          panel.classList.add("hidden");
+        });
+
+        document.getElementById("btnForceStart60").addEventListener("click", function () {
+          applyLessonModeTimings("60MIN");
+          appState.totalPausedMs = 0;
+          appState.isPaused = false;
+          appState.pauseStartedAtMs = null;
+          saveState();
+          timeMode = "FORCE_LESSON";
+          forcedStartTimestampMs = Date.now();
+          activeStageIndex = -1;
+          tickMainLoop();
+        });
+
+        document.getElementById("btnForceStart35").addEventListener("click", function () {
+          applyLessonModeTimings("35MIN");
+          appState.totalPausedMs = 0;
+          appState.isPaused = false;
+          appState.pauseStartedAtMs = null;
+          saveState();
+          timeMode = "FORCE_LESSON";
+          forcedStartTimestampMs = Date.now();
+          activeStageIndex = -1;
+          tickMainLoop();
+        });
+
+        document.getElementById("btnForceWaiting").addEventListener("click", function () {
+          timeMode = "AUTO";
+          forcedStartTimestampMs = null;
+          lockNextUpcomingSlotOnStartup();
+          tickMainLoop();
+        });
+
+        document.getElementById("btnForceEndScreen").addEventListener("click", function () {
+          timeMode = "FORCE_FINAL";
+          tickMainLoop();
+        });
+
+        document.getElementById("btnResetProgress").addEventListener("click", function () {
+          try {
+            sessionStorage.removeItem(LESSON_META.StorageKey);
+          } catch (err) {}
+          appState = createFreshState();
+          saveState();
+          activeStageIndex = -1;
+          if (timeMode === "FORCE_LESSON") {
+            forcedStartTimestampMs = Date.now();
+          }
+          tickMainLoop();
+        });
+
+        const jumpContainer = document.getElementById("teacherStageJump");
+        jumpContainer.innerHTML = STAGES_CONFIG.map(function (s, idx) {
+          return (
+            '<button type="button" data-jump="' + idx + '" class="bg-slate-800 hover:bg-blue-600 text-white text-xs font-bold py-1.5 rounded-lg border border-slate-700 transition cursor-pointer">' +
+              'Эт. ' + s.id +
+            '</button>'
+          );
+        }).join("");
+
+        const jumpBtns = jumpContainer.querySelectorAll("button[data-jump]");
+        for (let i = 0; i < jumpBtns.length; i++) {
+          jumpBtns[i].addEventListener("click", function () {
+            const idx = parseInt(this.getAttribute("data-jump"), 10);
+            appState.totalPausedMs = 0;
+            appState.isPaused = false;
+            appState.pauseStartedAtMs = null;
+            saveState();
+            timeMode = "FORCE_LESSON";
+            forcedStartTimestampMs = Date.now() - STAGES_CONFIG[idx].startOffsetSec * 1000;
+            activeStageIndex = -1;
+            tickMainLoop();
+          });
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        applyStaticMetaLabels();
+        initControls();
+        tickMainLoop();
+        setInterval(tickMainLoop, 1000);
+      });
+    })();
+  </script>
+</body>
+</html>
